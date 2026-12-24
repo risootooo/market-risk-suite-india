@@ -1,13 +1,44 @@
+![Market Risk Suite — India](assets/banner.png)
+
 # Market Risk Suite — India
 
-Three connected market-risk engines in Python, built to the standard a risk
-desk actually backtests against: **VaR/Expected Shortfall**, **India G-Sec
-fixed-income risk**, and **options Greeks / implied volatility** — each with
-validation, not just formulas.
+**Market risk, measured on Indian data.** Three connected engines —
+**VaR / Expected Shortfall**, **India G-Sec fixed-income risk**, and
+**options Greeks / implied volatility** — built to the standard a risk desk
+actually backtests against. Every headline number is reproducible from this
+repo, and every model that fails is reported failing.
 
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-19%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-20%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
+![Data](https://img.shields.io/badge/data-real%20NSE%20%2B%20observed%20G--Sec-teal)
+
+| 📉 VaR / ES | 🏛️ G-Sec fixed income | 🎯 Options Greeks |
+|---|---|---|
+| 6 estimators incl. GARCH-FHS, FRTB ES97.5, Kupiec + Christoffersen backtests, Basel traffic light, component ES | NSS curve on observed yields, duration / convexity / DV01, key-rate DV01, exact-repricing shocks, hedge sizing | BSM + 1st/2nd-order Greeks, hybrid Newton–bisection IV, parity checks, delta-hedge simulation |
+| **Gaussian rejected: 49 exceptions vs 26.7 expected** | **10Y DV01 ₹6,968/bp per ₹1 crore** | **IV round-trip error 3.4e-11** |
+
+Plus: **stress replay + EVT tail + regime split** (`src/stress_evt.py`),
+**faithful replicas** of three anonymized-resume project specs (`replicas/`),
+a **dashboard**, and a **CLI that writes a risk report for any portfolio CSV**:
+
+```bash
+python -m src.cli --csv prices.csv --weights 0.7,0.3 --book 1000000 --out report.html
+python run_all.py                 # full suite
+python replicas/run_replicas.py   # the three replicas
+python -m pytest tests -q         # 20 tests
+```
+
+```mermaid
+flowchart LR
+    D[Real data<br/>NSE closes · observed G-Sec yields] --> V[VaR/ES engine<br/>6 estimators]
+    D --> F[G-Sec engine<br/>NSS curve]
+    O[Options engine<br/>Greeks · IV · hedging] --> R[results.json · charts · dashboard]
+    V --> R
+    F --> R
+    V --> B[Backtests<br/>Kupiec · Christoffersen · Basel]
+    B --> R
+```
 
 ## Headline results (demo run, `python run_all.py`)
 
@@ -77,7 +108,7 @@ Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
 ```bash
 pip install numpy pandas scipy matplotlib pytest
 python run_all.py            # writes results/ (json, csv, charts)
-python -m pytest tests -q    # 19 tests
+python -m pytest tests -q    # 20 tests
 ```
 
 Tests enforce: ES ≥ VaR for every method, FRTB ES97.5 ≈ VaR99 under normality,

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market Risk Suite — India</title>
+<meta name="description" content="VaR/Expected Shortfall, India G-Sec fixed-income risk and options Greeks — backtested on real Indian data, not just formulas.">
+<style>
+:root{--navy:#0b1622;--panel:#10202f;--line:#1e3a52;--ink:#e8eef4;--mut:#9fc7e8;--teal:#2dd4bf;--gold:#f5c451}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--navy);color:var(--ink)}
+.wrap{max-width:1020px;margin:0 auto;padding:2.5rem 1.2rem 4rem}
+.hero img{width:100%;border-radius:16px;border:1px solid var(--line)}
+h1{font-size:2.4rem;margin:1.6rem 0 .4rem}h2{color:var(--teal);margin-top:2.4rem}
+.lede{color:var(--mut);font-size:1.12rem;line-height:1.55;max-width:46rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:1rem;margin-top:1.2rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.3rem}
+.card h3{margin:.1rem 0 .5rem}.card p{color:#c6d6e4;line-height:1.55;margin:.3rem 0}
+.big{font-size:1.9rem;font-weight:800;color:var(--gold)}
+a{color:var(--teal)}code{background:#0e2233;padding:.15rem .4rem;border-radius:6px}
+pre{background:#0e2233;border:1px solid var(--line);border-radius:12px;padding:1rem;overflow-x:auto}
+.btn{display:inline-block;background:var(--teal);color:#06231e;font-weight:700;
+padding:.7rem 1.2rem;border-radius:10px;text-decoration:none;margin:.4rem .4rem 0 0}
+.btn.ghost{background:transparent;color:var(--teal);border:1px solid var(--teal)}
+.small{color:#8aa5ba;font-size:.88rem;line-height:1.55}
+</style></head><body><div class="wrap">
+<div class="hero"><img src="../assets/banner.png" alt="Market Risk Suite India — loss tail, G-Sec curve, near-expiry gamma"></div>
+<h1>Market risk, measured on Indian data.</h1>
+<p class="lede">Three connected engines — <b>VaR / Expected Shortfall</b>, <b>India G-Sec
+fixed-income risk</b>, and <b>options Greeks / implied volatility</b> — built to the
+standard a risk desk actually backtests against. Every headline number is
+reproducible from the repo, and every model that fails is reported failing.</p>
+<a class="btn" href="https://github.com/risootooo/market-risk-suite-india">View on GitHub</a>
+<a class="btn ghost" href="https://github.com/risootooo/market-risk-suite-india/tree/main/replicas">The replicas</a>
+<div class="grid">
+<div class="card"><div class="big">3.38%</div><h3>GARCH-FHS VaR 99%</h3>
+<p>NIFTY 70% + BANKNIFTY 30%, 2,916 trading days. The Gaussian answer is 2.52% — the gap is the fat tail, priced.</p></div>
+<div class="card"><div class="big">49 vs 26.7</div><h3>Gaussian exceptions</h3>
+<p>Rolling 250-day backtest, 2,666 out-of-sample days. Kupiec p&lt;0.001, Basel yellow. All three simple methods are rejected on real Indian data.</p></div>
+<div class="card"><div class="big">&#8377;6,968</div><h3>10Y DV01 per &#8377;1 crore</h3>
+<p>NSS curve fit to observed G-Sec yields (21–24 Dec 2026), RMSE 7.1 bp. Duration 7.01, convexity 62.9, key-rate DV01 that sums to parallel.</p></div>
+<div class="card"><div class="big">3.4e-11</div><h3>IV solver accuracy</h3>
+<p>Hybrid Newton–bisection with no-arbitrage bounds first. Impossible prices return NaN — never a fantasy implied vol.</p></div>
+<div class="card"><div class="big">−39.1%</div><h3>Covid stress window</h3>
+<p>19 Feb–23 Mar 2020 replayed on the book; worst day −15.23%. GPD tail ξ=0.29; regime VaR99 runs 1.90% calm to 4.11% stressed.</p></div>
+<div class="card"><div class="big">19 tests</div><h3>Enforced, not asserted</h3>
+<p>Component ES sums to portfolio ES, Greeks match finite differences, parity holds to 2.7e-12 — each claim has a test that would catch it lying.</p></div>
+</div>
+<h2>Run it on your own portfolio</h2>
+<pre>python -m src.cli --csv prices.csv --weights 0.7,0.3 --book 1000000 --out report.html
+python run_all.py            # full suite: VaR/ES + G-Sec + Greeks + stress
+python replicas/run_replicas.py
+python -m pytest tests -q    # 19 tests</pre>
+<p class="small">CSV format: first column dates, then one close-price column per asset.
+The CLI writes a self-contained HTML risk report — six VaR estimators, backtests,
+component ES, stress and tail — for any book you give it.</p>
+<h2>Honest limits</h2>
+<p class="small">Index closes are not tradable prices; costs, liquidity and intraday
+risk are ignored. The G-Sec curve mixes observation dates within 21–24 Dec 2026,
+stated per point in the data file. Options scenarios use labelled inputs, not live
+quotes. Educational project — not investment advice, not a regulatory capital model.</p>
+<p class="small">Built by <a href="https://github.com/risootooo">risootooo</a> · MIT licensed ·
+Companion repos: var-risk-engine · rates-lab · greeks-lab</p>
+</div></body></html>

@@ -99,3 +99,13 @@ def test_worst_days_sorted():
     r = np.array([0.01, -0.05, 0.02, -0.03])
     w = S.worst_days(r, n=2)
     assert w[0]["return_pct"] == -5.0 and w[1]["return_pct"] == -3.0
+
+def test_cli_report_builds_and_matches(tmp_path=None):
+    import sys; sys.path.insert(0, "src")
+    import cli
+    r = cli.build_report("data/nse_index_closes.csv", [0.7, 0.3], 1_000_000)
+    assert r["n_days"] == 2916
+    assert abs(r["methods"]["Historical"]["var99_pct"] - 2.83) < 0.01
+    assert r["methods"]["GARCH-FHS"]["var99_pct"] > r["methods"]["Parametric Normal"]["var99_pct"]
+    html = cli.render_html(r)
+    assert "Portfolio Risk Report" in html and "Basel" in html
