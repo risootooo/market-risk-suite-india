@@ -85,3 +85,17 @@ def test_gamma_sharpens_near_expiry():
 def test_delta_hedge_mean_near_zero_when_vol_matches():
     out = O.delta_hedge_sim(n_paths=500)
     assert abs(out["mean_pnl"]) < 3 * out["sd_pnl"] / np.sqrt(500) + 5
+
+import stress_evt as S
+def test_gpd_tail_fat_and_es_ge_var():
+    out = S.gpd_tail_var_es(V.demo_portfolio(2000) @ np.full(7, 1/7), 0.99)
+    assert out["es_pct"] >= out["var_pct"] > 0 and out["n_excess"] > 50
+
+def test_regime_stressed_var_above_calm():
+    out = S.regime_split(V.demo_portfolio(2000) @ np.full(7, 1/7))
+    assert out["stressed"]["var99_pct"] > out["calm"]["var99_pct"]
+
+def test_worst_days_sorted():
+    r = np.array([0.01, -0.05, 0.02, -0.03])
+    w = S.worst_days(r, n=2)
+    assert w[0]["return_pct"] == -5.0 and w[1]["return_pct"] == -3.0

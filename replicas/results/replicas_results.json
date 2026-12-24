@@ -1,0 +1,327 @@
+{
+  "replica1_var_es": {
+    "assets": [
+      "INFY",
+      "TCS",
+      "WIPRO",
+      "HCLTECH",
+      "TECHM",
+      "NIFTY",
+      "BANKNIFTY"
+    ],
+    "weights": "equal (his undisclosed)",
+    "n_days": 1233,
+    "start": "2021-11-04",
+    "end": "2026-11-03",
+    "ann_vol_pct": 17.98386743701976,
+    "book_inr": 1000000,
+    "methods": {
+      "historical": {
+        "var99_1d_pct": 3.3061779671024984,
+        "es99_1d_pct": 3.8589446848738267,
+        "var99_10d_sqrt10_inr": 104550.5272590914,
+        "es99_10d_sqrt10_inr": 122030.5456880201
+      },
+      "parametric_normal": {
+        "var99_1d_pct": 2.638325636174436,
+        "es99_1d_pct": 3.022219581240873,
+        "var99_10d_sqrt10_inr": 83431.18219523945,
+        "es99_10d_sqrt10_inr": 95570.97465881448
+      },
+      "monte_carlo_gaussian": {
+        "var99_1d_pct": 2.6423570495560202,
+        "es99_1d_pct": 3.0262258306464362,
+        "var99_10d_sqrt10_inr": 83558.66667999436,
+        "es99_10d_sqrt10_inr": 95697.66338877722
+      },
+      "monte_carlo_t5": {
+        "var99_1d_pct": 2.917294923429232,
+        "es99_1d_pct": 3.85756994974051,
+        "var99_10d_sqrt10_inr": 92252.96564482883,
+        "es99_10d_sqrt10_inr": 121987.07274601274
+      }
+    },
+    "historical_10d_overlapping": {
+      "var99_inr": 97143.42816227682,
+      "es99_inr": 106155.35159698981,
+      "n_windows": 1223
+    },
+    "backtests_1d_rolling250": [
+      {
+        "method": "historical",
+        "T": 982,
+        "exceptions": 16,
+        "expected": 9.8,
+        "kupiec_p": 0.06924901666518668,
+        "christoffersen_p": 0.46635712720247535,
+        "last250_exceptions": 6,
+        "basel_zone": "yellow"
+      },
+      {
+        "method": "parametric",
+        "T": 982,
+        "exceptions": 20,
+        "expected": 9.8,
+        "kupiec_p": 0.004190382859354802,
+        "christoffersen_p": 0.06343113592472793,
+        "last250_exceptions": 8,
+        "basel_zone": "yellow"
+      },
+      {
+        "method": "ewma",
+        "T": 982,
+        "exceptions": 22,
+        "expected": 9.8,
+        "kupiec_p": 0.0007815361543520583,
+        "christoffersen_p": 0.3150290460977767,
+        "last250_exceptions": 9,
+        "basel_zone": "yellow"
+      }
+    ],
+    "his_reported": {
+      "n_days": 1233,
+      "ann_vol_pct": 11.66,
+      "peak_var_inr": 49684,
+      "peak_es_inr": 57905,
+      "historical_exceptions": 12,
+      "historical_kupiec_p": 0.499,
+      "parametric_mc_exceptions": 18,
+      "parametric_mc_kupiec_p": 0.019
+    }
+  },
+  "replica2_gsec": {
+    "curve_source": "observed G-Sec/T-bill yields 21-24 Dec 2026, NSS fit",
+    "fit_rmse_bp": 7.1409521037905375,
+    "tenors_9": [
+      1.0,
+      2.0,
+      3.0,
+      5.0,
+      7.0,
+      10.0,
+      15.0,
+      20.0,
+      30.0
+    ],
+    "par_yields_pct": [
+      6.770246044385432,
+      6.78830458864114,
+      6.856727850329518,
+      7.050847330252854,
+      7.209683342891228,
+      7.360226597386794,
+      7.487110145580947,
+      7.5513124618056775,
+      7.615549797128274
+    ],
+    "validation_3y_6pct_at_5ytm": {
+      "our_price": 102.75406268078997,
+      "his_reported": 102.72,
+      "abs_diff": 0.03406268078997243
+    },
+    "bonds": {
+      "5Y": {
+        "price": 97.9355090816888,
+        "macaulay": 4.334946244177255,
+        "modified": 4.187812962538607,
+        "convexity": 21.161942411456383,
+        "dv01_per100": 0.041013559442511394
+      },
+      "10Y": {
+        "price": 99.45625361955412,
+        "macaulay": 7.261515515285636,
+        "modified": 7.00624370435682,
+        "convexity": 62.94453224563795,
+        "dv01_per100": 0.06968147507809164
+      },
+      "30Y": {
+        "price": 101.8701406150832,
+        "macaulay": 12.121212545035931,
+        "modified": 11.684740635754462,
+        "convexity": 225.55148038628832,
+        "dv01_per100": 0.11903261716150837
+      }
+    },
+    "shocks_10y_6_parallel": {
+      "-200bp": {
+        "exact": 15.276285737883612,
+        "duration_approx": 13.936295015618326,
+        "duration_convexity_approx": 15.1883404882156,
+        "duration_error": -1.339990722265286,
+        "dur_conv_error": -0.08794524966801198
+      },
+      "-100bp": {
+        "exact": 7.291853269065442,
+        "duration_approx": 6.968147507809163,
+        "duration_convexity_approx": 7.281158875958481,
+        "duration_error": -0.3237057612562788,
+        "dur_conv_error": -0.010694393106960298
+      },
+      "-50bp": {
+        "exact": 3.56364500977341,
+        "duration_approx": 3.4840737539045814,
+        "duration_convexity_approx": 3.562326595941911,
+        "duration_error": -0.0795712558688284,
+        "dur_conv_error": -0.001318413831498777
+      },
+      "+50bp": {
+        "exact": -3.4071045593905893,
+        "duration_approx": -3.4840737539045814,
+        "duration_convexity_approx": -3.4058209118672518,
+        "duration_error": -0.07696919451399209,
+        "dur_conv_error": 0.0012836475233375388
+      },
+      "+100bp": {
+        "exact": -6.665273913656236,
+        "duration_approx": -6.968147507809163,
+        "duration_convexity_approx": -6.655136139659844,
+        "duration_error": -0.3028735941529268,
+        "dur_conv_error": 0.010137773996391708
+      },
+      "+200bp": {
+        "exact": -12.763276270654558,
+        "duration_approx": -13.936295015618326,
+        "duration_convexity_approx": -12.684249543021052,
+        "duration_error": -1.173018744963768,
+        "dur_conv_error": 0.07902672763350616
+      }
+    },
+    "his_reported": {
+      "tenors": "9 (1Y-30Y)",
+      "data": "10y RBI yields",
+      "benchmark_10y_yield_nov2026_pct": 7.3398
+    }
+  },
+  "replica3_options": {
+    "reliance": {
+      "spot_his_snapshot": 1284.7,
+      "vol": 0.18,
+      "strikes_11": [
+        1090.0,
+        1130.0,
+        1170.0,
+        1210.0,
+        1250.0,
+        1280.0,
+        1320.0,
+        1360.0,
+        1400.0,
+        1440.0,
+        1480.0
+      ],
+      "max_iv_error": 6.092348847630547e-14,
+      "chain": [
+        {
+          "strike": 1090.0,
+          "call_price": 200.51586090402293,
+          "iv_recovered": 0.17999999999993907,
+          "iv_error": 6.092348847630547e-14,
+          "iters": 7,
+          "method": "newton"
+        },
+        {
+          "strike": 1130.0,
+          "call_price": 160.81460249771249,
+          "iv_recovered": 0.1800000000000389,
+          "iv_error": 3.8913317013111737e-14,
+          "iters": 7,
+          "method": "newton"
+        },
+        {
+          "strike": 1170.0,
+          "call_price": 121.603233798862,
+          "iv_recovered": 0.18000000000002903,
+          "iv_error": 2.9032332093947844e-14,
+          "iters": 7,
+          "method": "newton"
+        },
+        {
+          "strike": 1210.0,
+          "call_price": 84.29624556179465,
+          "iv_recovered": 0.17999999999999916,
+          "iv_error": 8.326672684688674e-16,
+          "iters": 7,
+          "method": "newton"
+        },
+        {
+          "strike": 1250.0,
+          "call_price": 51.76126661713465,
+          "iv_recovered": 0.18000000000001076,
+          "iv_error": 1.0769163338864018e-14,
+          "iters": 6,
+          "method": "newton"
+        },
+        {
+          "strike": 1280.0,
+          "call_price": 32.48685850849529,
+          "iv_recovered": 0.18000000000000005,
+          "iv_error": 5.551115123125783e-17,
+          "iters": 6,
+          "method": "newton"
+        },
+        {
+          "strike": 1320.0,
+          "call_price": 14.94551897764012,
+          "iv_recovered": 0.1799999999999995,
+          "iv_error": 4.996003610813204e-16,
+          "iters": 6,
+          "method": "newton"
+        },
+        {
+          "strike": 1360.0,
+          "call_price": 5.664071157297599,
+          "iv_recovered": 0.18000000000000133,
+          "iv_error": 1.3322676295501878e-15,
+          "iters": 6,
+          "method": "newton"
+        },
+        {
+          "strike": 1400.0,
+          "call_price": 1.7532864634951864,
+          "iv_recovered": 0.1799999999999994,
+          "iv_error": 5.828670879282072e-16,
+          "iters": 7,
+          "method": "newton"
+        },
+        {
+          "strike": 1440.0,
+          "call_price": 0.4429270494381434,
+          "iv_recovered": 0.17999999999999894,
+          "iv_error": 1.0547118733938987e-15,
+          "iters": 7,
+          "method": "newton"
+        },
+        {
+          "strike": 1480.0,
+          "call_price": 0.09172481257477827,
+          "iv_recovered": 0.18000000000000185,
+          "iv_error": 1.8596235662471372e-15,
+          "iters": 7,
+          "method": "newton"
+        }
+      ]
+    },
+    "nifty": {
+      "spot_his_snapshot": 25921.8,
+      "T": 0.0027,
+      "band_pct": 10,
+      "atm_greeks": {
+        "price": 66.77619072611196,
+        "delta": 0.5124703073341789,
+        "gamma": 0.002467002223179401,
+        "vega_per_volpt": 5.370872739140349,
+        "theta_per_day": -35.053156805672884,
+        "rho_per_ratept": 0.35686916879208314,
+        "vanna": -0.08316585426656976,
+        "vomma_per_volpt": 0.03502111137511085
+      },
+      "gamma_atm": 0.002467002223179401,
+      "theta_atm_per_day": -35.053156805672884
+    },
+    "his_reported": {
+      "iv_tolerance": 1e-05,
+      "max_iterations": 100,
+      "snapshot_date": "15 Dec 2026"
+    }
+  }
+}

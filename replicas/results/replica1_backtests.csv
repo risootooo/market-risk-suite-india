@@ -1,0 +1,4 @@
+method,T,exceptions,expected,kupiec_p,christoffersen_p,last250_exceptions,basel_zone
+historical,982,16,9.8,0.06924901666518668,0.46635712720247535,6,yellow
+parametric,982,20,9.8,0.004190382859354802,0.06343113592472793,8,yellow
+ewma,982,22,9.8,0.0007815361543520583,0.3150290460977767,9,yellow

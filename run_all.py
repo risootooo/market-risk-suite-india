@@ -8,7 +8,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 sys.path.insert(0, str(Path(__file__).parent / "src"))
-import var_es as V, fixed_income as F, options_greeks as O
+import var_es as V, fixed_income as F, options_greeks as O, stress_evt as SE
 
 OUT = Path(__file__).parent / "results"; OUT.mkdir(exist_ok=True)
 R = {}
@@ -116,6 +116,42 @@ krels = np.linspace(0.85, 1.15, 100)
 axes[1].plot(krels*100, O.smile_vol(krels)*100); axes[1].set_title("Illustrative IV smile (skew)")
 axes[1].set_xlabel("Strike / spot %"); axes[1].set_ylabel("IV %")
 fig.tight_layout(); fig.savefig(OUT / "chart_options.png", dpi=150); plt.close(fig)
+
+# ---- 4. Stress, EVT tail, regimes (on the real NSE book) ----
+dates = closes.index[1:]
+R["stress_evt"] = {
+    "worst_10_days": SE.worst_days(port, dates),
+    "covid_crash": SE.window_loss(port, dates, "2020-02-19", "2020-03-23"),
+    "gpd_tail_99": SE.gpd_tail_var_es(port, 0.99),
+    "gpd_tail_995": SE.gpd_tail_var_es(port, 0.995),
+    "regimes": SE.regime_split(port)}
+pd.DataFrame(R["stress_evt"]["worst_10_days"]).to_csv(OUT / "worst_days.csv", index=False)
+
+# ---- 5. Dashboard (self-contained HTML, no CDN) ----
+m = R["var_es"]["methods"]; bt = R["var_es"]["backtests_99_rolling250"]
+rows = "".join(f"<tr><td>{k}</td><td>{v['var99_pct']:.2f}%</td><td>{v['es975_frtb_pct']:.2f}%</td>"
+               f"<td>Rs {v['var99_inr']:,.0f}</td></tr>" for k, v in m.items())
+brows = "".join(f"<tr><td>{b['method']}</td><td>{b['exceptions']}/{b['T']}</td>"
+                f"<td>{b['kupiec_p']:.3f}</td><td>{b['christoffersen_p']:.3f}</td>"
+                f"<td>{b['basel_zone']}</td></tr>" for b in bt)
+html = f"""<!DOCTYPE html><html><head><meta charset='utf-8'>
+<title>Market Risk Suite India — Dashboard</title>
+<style>body{{font-family:system-ui,sans-serif;margin:2rem;background:#0f1c28;color:#e8eef4}}
+table{{border-collapse:collapse;margin:1rem 0}}td,th{{border:1px solid #33526e;padding:.4rem .8rem}}
+h1,h2{{color:#9fc7e8}}</style></head><body>
+<h1>Market Risk Suite — India</h1>
+<p>Real NSE book (NIFTY 70% + BANKNIFTY 30%, {R['var_es']['n_days']} days) ·
+G-Sec curve observed 21-24 Dec 2026 · Options scenario engine.
+Full numbers: results.json. Educational, not investment advice.</p>
+<h2>VaR 99% / FRTB ES 97.5% (Rs 10 lakh book)</h2>
+<table><tr><th>Method</th><th>VaR99</th><th>ES97.5</th><th>VaR99 Rs</th></tr>{rows}</table>
+<h2>Backtests (rolling 250d, 99%)</h2>
+<table><tr><th>Method</th><th>Exceptions</th><th>Kupiec p</th><th>Christoffersen p</th><th>Basel</th></tr>{brows}</table>
+<h2>Stress</h2><p>Covid crash window: {R['stress_evt']['covid_crash']}</p>
+<p>GPD tail (99%): {R['stress_evt']['gpd_tail_99']}</p>
+<p>Regimes: {R['stress_evt']['regimes']}</p>
+</body></html>"""
+(OUT / "dashboard.html").write_text(html)
 
 (OUT / "results.json").write_text(json.dumps(R, indent=2))
 print(json.dumps({"var_methods": {k: round(v["var99_pct"], 3) for k, v in methods.items()},

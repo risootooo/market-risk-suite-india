@@ -6,7 +6,7 @@ fixed-income risk**, and **options Greeks / implied volatility** — each with
 validation, not just formulas.
 
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-16%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-19%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 ## Headline results (demo run, `python run_all.py`)
@@ -77,7 +77,7 @@ Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
 ```bash
 pip install numpy pandas scipy matplotlib pytest
 python run_all.py            # writes results/ (json, csv, charts)
-python -m pytest tests -q    # 16 tests
+python -m pytest tests -q    # 19 tests
 ```
 
 Tests enforce: ES ≥ VaR for every method, FRTB ES97.5 ≈ VaR99 under normality,
@@ -87,6 +87,20 @@ beating duration-only at +200 bp, key-rate DV01 summing to parallel DV01,
 put–call parity, IV round-trips and no-arb bounds, Greeks vs finite
 differences, gamma sharpening near expiry, and delta-hedge P&L ≈ 0 when
 realised vol equals implied.
+
+## Stress, EVT tail, regimes (`src/stress_evt.py`)
+On the real NSE book: worst day **-15.23% (23 Mar 2020)**; Covid crash window
+19 Feb-23 Mar 2020 cumulative **-39.1%**; peaks-over-threshold GPD tail
+xi=0.29 (fat tail), 99% VaR 3.07% / ES 4.75%, 99.5% VaR 3.99% / ES 6.04%;
+regime split VaR99 calm 1.90% vs stressed 4.11% — a single unconditional VaR
+number hides a 2.2x regime gap. `results/dashboard.html` summarises the run.
+
+## Replicas (`replicas/`)
+Faithful rebuilds of three anonymized-resume project specs (7-asset NSE
+VaR/ES over exactly 1,233 days / 982 backtest windows; 9-tenor G-Sec par
+curve with the 3Y 6%-at-5% validation bond at Rs 102.754 vs Rs 102.72
+reported; Reliance 11-strike IV + NIFTY 1-day Greeks) — his numbers quoted
+for comparison, never claimed. See `replicas/README.md`.
 
 ## Companion repos
 
