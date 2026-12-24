@@ -1,0 +1,87 @@
+import sys
+from pathlib import Path
+import numpy as np
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+import var_es as V, fixed_income as F, options_greeks as O
+
+rng = np.random.default_rng(0)
+R = rng.normal(0, 0.01, 2000)
+
+def test_es_ge_var():
+    for fn in (V.historical, V.parametric, V.ewma_var_es, V.monte_carlo):
+        var, es = fn(R, 0.99); assert es >= var > 0
+
+def test_frtb_es975_close_to_var99_normal():
+    _, es975 = V.parametric(R, 0.975); var99, _ = V.parametric(R, 0.99)
+    assert abs(es975 / var99 - 1) < 0.05  # Basel calibration logic
+
+def test_kupiec_expected_count_not_rejected():
+    _, p = V.kupiec(25, 2500, 0.99); assert p > 0.5
+    _, p_bad = V.kupiec(80, 2500, 0.99); assert p_bad < 0.01
+
+def test_christoffersen_clustering_detected():
+    clustered = np.zeros(500, int); clustered[100:120] = 1
+    spread = np.zeros(500, int); spread[::25] = 1
+    assert V.christoffersen(clustered)[1] < V.christoffersen(spread)[1]
+
+def test_basel_zones():
+    assert V.basel_zone(4) == "green" and V.basel_zone(7) == "yellow" and V.basel_zone(10) == "red"
+
+def test_component_es_sums():
+    A = V.demo_portfolio(800); w = np.array([.2,.15,.15,.1,.15,.15,.1])
+    _, es, comp = V.component_es(A, w); assert abs(comp.sum() - es) < 1e-9
+
+def test_garch_fhs_runs():
+    var, es, info = V.garch_fhs(V.demo_portfolio(1000) @ np.full(7, 1/7))
+    assert es >= var > 0 and 0 < info["persistence"] < 1
+
+def test_nss_fit_tight():
+    _, _, rmse = F.fit_nss(); assert rmse < 15  # bp
+
+def test_bond_price_falls_when_yields_rise():
+    params, _, _ = F.fit_nss()
+    p0 = F.price_on_curve(10, 0.071, params)
+    p1 = F.price_on_curve(10, 0.071, params, F.SHOCKS["parallel_+100bp"])
+    assert p1 < p0
+
+def test_duration_convexity_beats_duration_at_200bp():
+    params, _, _ = F.fit_nss(); base = F.risk_measures(10, 0.071, params)
+    exact = F.price_on_curve(10, 0.071, params, F.SHOCKS["parallel_+200bp"]) - base["price"]
+    dur = -base["modified"] * base["price"] * 0.02
+    dc = dur + 0.5 * base["convexity"] * base["price"] * 0.02**2
+    assert abs(dc - exact) < abs(dur - exact)
+
+def test_key_rate_sum_approx_dv01():
+    params, _, _ = F.fit_nss()
+    kr = F.key_rate_dv01(10, 0.071, params)
+    dv01 = F.risk_measures(10, 0.071, params)["dv01_per100"]
+    assert abs(sum(kr.values()) - dv01) / dv01 < 0.15
+
+def test_put_call_parity():
+    c = O.bsm_price(25000, 26000, 30/365, 0.065, 0.14, "call")
+    p = O.bsm_price(25000, 26000, 30/365, 0.065, 0.14, "put")
+    assert abs(O.parity_residual(25000, 26000, 30/365, 0.065, c, p)) < 1e-8
+
+def test_iv_roundtrip_and_bounds():
+    price = O.bsm_price(25000, 23750, 30/365, 0.065, 0.17, "put")
+    iv, _, _ = O.implied_vol(price, 25000, 23750, 30/365, 0.065, "put")
+    assert abs(iv - 0.17) < 1e-6
+    assert np.isnan(O.implied_vol(1.0, 25000, 20000, 30/365, 0.065, "call")[0])
+
+def test_greeks_vs_finite_difference():
+    S, K, T, r, sig = 25000, 25000, 30/365, 0.065, 0.12
+    g = O.greeks(S, K, T, r, sig)
+    fd_delta = (O.bsm_price(S+1, K, T, r, sig) - O.bsm_price(S-1, K, T, r, sig)) / 2
+    fd_vega = (O.bsm_price(S, K, T, r, sig+0.001) - O.bsm_price(S, K, T, r, sig-0.001)) / 0.002 / 100
+    assert abs(g["delta"] - fd_delta) < 1e-4
+    assert abs(g["vega_per_volpt"] - fd_vega) < 1e-3
+    assert g["gamma"] > 0 and g["theta_per_day"] < 0
+
+def test_gamma_sharpens_near_expiry():
+    g7 = O.greeks(25000, 25000, 7/365, 0.065, 0.12)["gamma"]
+    g90 = O.greeks(25000, 25000, 90/365, 0.065, 0.12)["gamma"]
+    assert g7 > g90
+
+def test_delta_hedge_mean_near_zero_when_vol_matches():
+    out = O.delta_hedge_sim(n_paths=500)
+    assert abs(out["mean_pnl"]) < 3 * out["sd_pnl"] / np.sqrt(500) + 5

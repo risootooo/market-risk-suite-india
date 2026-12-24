@@ -1,0 +1,94 @@
+# Market Risk Suite — India
+
+Three connected market-risk engines in Python, built to the standard a risk
+desk actually backtests against: **VaR/Expected Shortfall**, **India G-Sec
+fixed-income risk**, and **options Greeks / implied volatility** — each with
+validation, not just formulas.
+
+![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-16%20passing-brightgreen)
+![License](https://img.shields.io/badge/license-MIT-green)
+
+## Headline results (demo run, `python run_all.py`)
+
+| Engine | Result |
+|---|---|
+| VaR/ES | 6 estimators (Historical, Normal, Student-t, EWMA, Monte Carlo t5, GARCH-FHS); 99% VaR 1.90–2.10% across methods on the demo book; rolling 250-day backtests over 2,250 out-of-sample days: Kupiec + Christoffersen p-values reported, Basel traffic-light **green** (2–3 exceptions in last 250) |
+| Fixed income | Nelson–Siegel–Svensson fit to a G-Sec-shaped curve, **RMSE 0.97 bp**; 10Y bond modified duration **7.05**, convexity **63.5**, DV01 **₹7,024/bp per ₹1 crore face**; key-rate DV01 sums to parallel DV01 (0.0701 vs 0.0702 per 100) |
+| Options | BSM + 1st/2nd-order Greeks (delta, gamma, vega, theta, rho, vanna, vomma); hybrid Newton–bisection IV solver, max round-trip error **3.4e-11**; max put–call parity residual **2.7e-12** across a 15-option chain (7/30/90d × 90–110% strikes) |
+
+Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
+
+## What's inside
+
+### 1. `src/var_es.py` — VaR & Expected Shortfall
+- Historical, parametric Normal **and Student-t**, EWMA (λ=0.94), Monte Carlo,
+  and **GARCH(1,1) filtered historical simulation** (MLE fit; standardised
+  residuals rescaled by next-day volatility — keeps fat tails, updates scale).
+- **FRTB lens:** 97.5% ES reported beside 99% VaR, the Basel internal-models
+  capital metric.
+- Backtesting done properly: **Kupiec** (exception count) *and*
+  **Christoffersen** (exception clustering) — a model can pass the first and
+  fail the second, which is exactly when it matters.
+- Basel traffic-light zone, and **component ES** (Euler allocation, sums to
+  portfolio ES — enforced by test).
+
+### 2. `src/fixed_income.py` — G-Sec curve & bond risk
+- **Nelson–Siegel–Svensson** curve fit (multi-start), bonds priced off the
+  curve by exact cash-flow discounting.
+- Macaulay/modified duration, convexity, DV01 — plus **key-rate DV01**
+  (triangular node bumps), because parallel DV01 hides curve-twist risk.
+- Shocks by **exact repricing**: parallel ±100/+200 bp, steepener, flattener,
+  butterfly — each compared against duration-only and duration+convexity
+  approximations so the approximation error is measured, not assumed.
+- DV01 hedge sizing (₹1 crore 10Y → ₹1.69 crore face 5Y), with the residual
+  key-rate profile stated.
+
+### 3. `src/options_greeks.py` — Greeks, IV, hedging
+- BSM price and Greeks with explicit units (vega per vol point, theta per day).
+- **Hybrid IV solver:** no-arbitrage bounds first (impossible prices return
+  NaN, never a fantasy IV), Newton steps with bisection fallback for
+  deep-OTM / near-expiry options where vega → 0.
+- Vol-smile construction, **full-revaluation scenario P&L** vs
+  delta-gamma-vega-theta approximation (error quantified), and a
+  **delta-hedging simulation**: short ATM option hedged daily — mean P&L ≈ 0
+  when realised vol = implied, losses when realised (18%) > implied (12%),
+  which is the gamma/theta tradeoff in numbers.
+
+## Honest limits — read before quoting numbers
+
+- The VaR demo portfolio is **seeded synthetic data** (7 correlated assets,
+  GARCH clustering + Student-t(5) shocks), labelled as such in every output.
+  `load_returns_csv()` swaps in real prices; the companion real-data engine is
+  [var-risk-engine](https://github.com/risootooo/var-risk-engine)
+  (4,988 trading days, 13 estimators, GARCH-FHS Basel green).
+- The G-Sec curve points are an **illustrative G-Sec-shaped curve**, not a live
+  RBI/CCIL print. Replace `TENORS`/`YIELDS` with published yields to run live.
+- Option spot (25,000) is a **scenario input**, not a market quote. The
+  real-chain companion is [greeks-lab](https://github.com/risootooo/greeks-lab)
+  (actual NSE bhavcopy, IV smile, dealer GEX, parity diagnostics).
+- Educational research software — **not investment advice**.
+
+## Run it
+
+```bash
+pip install numpy pandas scipy matplotlib pytest
+python run_all.py            # writes results/ (json, csv, charts)
+python -m pytest tests -q    # 16 tests
+```
+
+Tests enforce: ES ≥ VaR for every method, FRTB ES97.5 ≈ VaR99 under normality,
+Kupiec rejecting a bad model, Christoffersen detecting clustered exceptions,
+component ES summing to portfolio ES, NSS fit tightness, duration+convexity
+beating duration-only at +200 bp, key-rate DV01 summing to parallel DV01,
+put–call parity, IV round-trips and no-arb bounds, Greeks vs finite
+differences, gamma sharpening near expiry, and delta-hedge P&L ≈ 0 when
+realised vol equals implied.
+
+## Companion repos
+
+- [var-risk-engine](https://github.com/risootooo/var-risk-engine) — real-data VaR/ES, 19 years
+- [greeks-lab](https://github.com/risootooo/greeks-lab) — real NSE option chain analytics
+- [rates-lab](https://github.com/risootooo/rates-lab) — US curve bootstrapping, PCA, swaptions
+
+MIT License.

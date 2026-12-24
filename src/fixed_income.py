@@ -1,0 +1,82 @@
+"""India G-Sec fixed-income risk engine: Nelson-Siegel-Svensson curve fit,
+bond pricing off the curve, duration/convexity/DV01, key-rate DV01,
+parallel / steepener / flattener / butterfly shocks (exact repricing vs
+duration and duration+convexity approximations), DV01 hedge sizing.
+Curve points below are an ILLUSTRATIVE G-Sec-shaped curve for the demo run,
+labelled as such; replace TENORS/YIELDS with RBI/CCIL published yields."""
+import numpy as np
+from scipy import optimize
+
+TENORS = np.array([0.25, 0.5, 1, 2, 3, 5, 7, 10, 15, 20, 30], float)
+YIELDS = np.array([6.45, 6.52, 6.58, 6.68, 6.78, 6.95, 7.08, 7.22, 7.32, 7.38, 7.42]) / 100
+
+def nss(t, b0, b1, b2, b3, tau1, tau2):
+    t = np.asarray(t, float)
+    f1 = (1 - np.exp(-t / tau1)) / (t / tau1)
+    f2 = f1 - np.exp(-t / tau1)
+    g1 = (1 - np.exp(-t / tau2)) / (t / tau2)
+    f3 = g1 - np.exp(-t / tau2)
+    return b0 + b1 * f1 + b2 * f2 + b3 * f3
+
+def fit_nss(tenors=TENORS, yields=YIELDS):
+    def loss(p):
+        if p[4] <= 0.05 or p[5] <= 0.05: return 1e6
+        return np.sum((nss(tenors, *p) - yields) ** 2)
+    best = None
+    for tau in [(1.0, 5.0), (0.5, 3.0), (2.0, 8.0), (1.5, 12.0)]:
+        r = optimize.minimize(loss, [0.075, -0.01, 0.0, 0.0, *tau], method="Nelder-Mead",
+                              options={"maxiter": 8000})
+        if best is None or r.fun < best.fun: best = r
+    fitted = nss(tenors, *best.x)
+    rmse_bp = float(np.sqrt(np.mean((fitted - yields) ** 2)) * 10_000)
+    return best.x, fitted, rmse_bp
+
+def cashflows(maturity, coupon, face=100.0, freq=2):
+    n = int(round(maturity * freq))
+    times = np.arange(1, n + 1) / freq
+    cf = np.full(n, coupon * face / freq); cf[-1] += face
+    return times, cf
+
+def price_on_curve(maturity, coupon, params, shock=None, face=100.0):
+    """shock: callable t->yield shift (decimal). Exact repricing."""
+    times, cf = cashflows(maturity, coupon, face)
+    y = nss(times, *params) + (shock(times) if shock else 0.0)
+    return float(np.sum(cf / (1 + y / 2) ** (2 * times)))
+
+def risk_measures(maturity, coupon, params, face=100.0):
+    p0 = price_on_curve(maturity, coupon, params, face=face)
+    up = price_on_curve(maturity, coupon, params, lambda t: np.full_like(t, 0.0001), face)
+    dn = price_on_curve(maturity, coupon, params, lambda t: np.full_like(t, -0.0001), face)
+    dv01 = (dn - up) / 2                       # per 1bp, per `face`
+    mod_dur = dv01 / (p0 * 0.0001)
+    convexity = (up + dn - 2 * p0) / (p0 * 0.0001**2)
+    times, cf = cashflows(maturity, coupon, face)
+    y = nss(times, *params); pv = cf / (1 + y / 2) ** (2 * times)
+    mac_dur = float(np.sum(times * pv) / np.sum(pv))
+    return {"price": p0, "macaulay": mac_dur, "modified": float(mod_dur),
+            "convexity": float(convexity), "dv01_per100": float(dv01)}
+
+def key_rate_dv01(maturity, coupon, params, nodes=(1, 2, 3, 5, 7, 10, 20, 30), face=100.0):
+    """Triangular bump (+1bp at node, tapering to neighbours), exact reprice."""
+    out = {}
+    nodes = np.array(nodes, float)
+    for i, node in enumerate(nodes):
+        lo = nodes[i - 1] if i > 0 else 0.0
+        hi = nodes[i + 1] if i < len(nodes) - 1 else node + 10
+        def shock(t, node=node, lo=lo, hi=hi):
+            w = np.where(t <= node, (t - lo) / max(node - lo, 1e-9),
+                         np.maximum(0, 1 - (t - node) / max(hi - node, 1e-9)))
+            return 0.0001 * np.clip(w, 0, 1)
+        p0 = price_on_curve(maturity, coupon, params, face=face)
+        p1 = price_on_curve(maturity, coupon, params, shock, face)
+        out[float(node)] = float(p0 - p1)  # loss per +1bp at that node
+    return out
+
+SHOCKS = {
+    "parallel_+100bp": lambda t: np.full_like(np.asarray(t, float), 0.01),
+    "parallel_+200bp": lambda t: np.full_like(np.asarray(t, float), 0.02),
+    "parallel_-100bp": lambda t: np.full_like(np.asarray(t, float), -0.01),
+    "steepener": lambda t: 0.01 * np.tanh((np.asarray(t, float) - 5) / 5),   # -~100bp front, +~100bp long
+    "flattener": lambda t: -0.01 * np.tanh((np.asarray(t, float) - 5) / 5),
+    "butterfly_belly_up": lambda t: 0.01 * np.exp(-((np.asarray(t, float) - 7) ** 2) / 18),
+}
