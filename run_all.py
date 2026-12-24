@@ -1,6 +1,6 @@
 """Run all three engines, write results/results.json + CSVs + charts.
-Demo inputs are labelled: VaR demo data is seeded synthetic; the G-Sec curve
-is illustrative; option spot is a scenario input, not a live quote."""
+G-Sec curve = observed yields 21-24 Dec 2026. VaR demo data is seeded
+synthetic until real prices are loaded; option spot is a scenario input."""
 import json, sys
 from pathlib import Path
 import numpy as np, pandas as pd
@@ -13,8 +13,13 @@ import var_es as V, fixed_income as F, options_greeks as O
 OUT = Path(__file__).parent / "results"; OUT.mkdir(exist_ok=True)
 R = {}
 
-# ---- 1. VaR / ES (synthetic demo portfolio, Rs 10 lakh) ----
-Rr = V.demo_portfolio(); w = np.array([.20, .15, .15, .10, .15, .15, .10])
+# ---- 1. VaR / ES (REAL NSE index data, Rs 10 lakh book) ----
+# NIFTY + BANKNIFTY daily closes 2015-2026 (Yahoo Finance EOD, via
+# risootooo/nifty-research-desk). 70/30 portfolio.
+closes = pd.read_csv(Path(__file__).parent / "data" / "nse_index_closes.csv",
+                     index_col=0, parse_dates=True)
+Rr = np.log(closes / closes.shift(1)).dropna().values
+w = np.array([0.70, 0.30])
 port = Rr @ w; book = 1_000_000
 methods = {}
 for name, fn in [("historical", lambda a: V.historical(port, a)),
@@ -31,7 +36,7 @@ methods["garch_fhs"] = {"var99_pct": fv*100, "es99_pct": fe*100, "var975_pct": f
                         "es975_frtb_pct": fe2*100, "var99_inr": fv*book, "es975_inr": fe2*book}
 backtests = [V.rolling_backtest(port, 250, 0.99, m) for m in ("historical", "parametric", "ewma")]
 cvar, ces, comp = V.component_es(Rr, w, 0.975)
-R["var_es"] = {"data": "SEEDED SYNTHETIC demo (7 assets, GARCH + t5 shocks); engine accepts real CSV",
+R["var_es"] = {"data": "REAL NSE index closes (NIFTY 70% + BANKNIFTY 30%), Yahoo EOD via nifty-research-desk, " + str(closes.index.min().date()) + " to " + str(closes.index.max().date()),
                "n_days": len(port), "ann_vol_pct": float(port.std(ddof=1)*np.sqrt(252)*100),
                "book_inr": book, "methods": methods, "garch": ginfo,
                "backtests_99_rolling250": backtests,
@@ -42,20 +47,20 @@ pd.DataFrame(backtests).to_csv(OUT / "var_es_backtests.csv", index=False)
 fig, ax = plt.subplots(figsize=(8, 4))
 ax.hist(-port*100, bins=80, color="#33526e"); ax.axvline(methods["historical"]["var99_pct"], color="crimson", label="HS VaR99")
 ax.axvline(methods["garch_fhs"]["es975_frtb_pct"], color="darkorange", label="GARCH-FHS ES97.5 (FRTB)")
-ax.set_xlabel("Daily loss %"); ax.set_title("Loss distribution (synthetic demo) — VaR vs ES"); ax.legend()
+ax.set_xlabel("Daily loss %"); ax.set_title("NIFTY/BANKNIFTY portfolio loss distribution — VaR vs ES"); ax.legend()
 fig.tight_layout(); fig.savefig(OUT / "chart_var_es.png", dpi=150); plt.close(fig)
 
 # ---- 2. Fixed income (illustrative G-Sec curve) ----
 params, fitted, rmse = F.fit_nss()
-bonds = {"5Y_6.90": (5, 0.069), "10Y_7.10": (10, 0.071), "30Y_7.40": (30, 0.074)}
-fi = {"curve": "ILLUSTRATIVE G-Sec-shaped curve (replace with RBI/CCIL yields)",
+bonds = {"5Y_6.53_2031": (5, 0.0653), "10Y_7.21_2036": (10, 0.0721), "30Y_7.63_2056": (30, 0.0763)}
+fi = {"curve": "OBSERVED G-Sec/T-bill yields 21-24 Dec 2026 (data/gsec_curve.csv, source per point)",
       "nss_params": params.tolist(), "fit_rmse_bp": rmse,
       "tenors": F.TENORS.tolist(), "input_yields_pct": (F.YIELDS*100).tolist(),
       "fitted_yields_pct": (fitted*100).tolist(), "bonds": {}, "shocks_10y": {}}
 for name, (mat, cpn) in bonds.items():
     rm = F.risk_measures(mat, cpn, params); kr = F.key_rate_dv01(mat, cpn, params)
     fi["bonds"][name] = {**rm, "key_rate_dv01": kr, "key_rate_sum": float(sum(kr.values()))}
-mat, cpn = bonds["10Y_7.10"]; base = F.risk_measures(mat, cpn, params)
+mat, cpn = bonds["10Y_7.21_2036"]; base = F.risk_measures(mat, cpn, params)
 for sname, shock in F.SHOCKS.items():
     exact = F.price_on_curve(mat, cpn, params, shock) - base["price"]
     dy = float(shock(np.array([10.0]))[0])
@@ -67,8 +72,8 @@ for sname, shock in F.SHOCKS.items():
                                "dur_conv_error": dc_approx - exact}
 # DV01 hedge: Rs 1 crore face 10Y hedged with 5Y
 face = 10_000_000
-dv01_10 = fi["bonds"]["10Y_7.10"]["dv01_per100"] * face / 100
-dv01_5_per100 = fi["bonds"]["5Y_6.90"]["dv01_per100"]
+dv01_10 = fi["bonds"]["10Y_7.21_2036"]["dv01_per100"] * face / 100
+dv01_5_per100 = fi["bonds"]["5Y_6.53_2031"]["dv01_per100"]
 fi["hedge"] = {"position": "long Rs 1 crore face 10Y", "dv01_inr_per_bp": dv01_10,
                "hedge_5y_face_inr": dv01_10 / dv01_5_per100 * 100,
                "note": "DV01-neutral only; key-rate profile shows residual curve (twist) risk"}
@@ -76,8 +81,8 @@ R["fixed_income"] = fi
 pd.DataFrame(fi["bonds"]).T.drop(columns=["key_rate_dv01"]).to_csv(OUT / "fixed_income_bonds.csv")
 fig, ax = plt.subplots(figsize=(8, 4))
 tt = np.linspace(0.25, 30, 200)
-ax.plot(tt, F.nss(tt, *params)*100, label="NSS fit"); ax.scatter(F.TENORS, F.YIELDS*100, color="crimson", label="Input points (illustrative)")
-ax.set_xlabel("Tenor (years)"); ax.set_ylabel("Yield %"); ax.set_title(f"G-Sec-shaped curve, NSS fit RMSE {rmse:.2f} bp"); ax.legend()
+ax.plot(tt, F.nss(tt, *params)*100, label="NSS fit"); ax.scatter(F.TENORS, F.YIELDS*100, color="crimson", label="Observed yields 21-24 Dec 2026")
+ax.set_xlabel("Tenor (years)"); ax.set_ylabel("Yield %"); ax.set_title(f"India G-Sec curve (observed Dec 2026), NSS fit RMSE {rmse:.2f} bp"); ax.legend()
 fig.tight_layout(); fig.savefig(OUT / "chart_yield_curve.png", dpi=150); plt.close(fig)
 
 # ---- 3. Options (scenario spot, not live) ----

@@ -13,8 +13,8 @@ validation, not just formulas.
 
 | Engine | Result |
 |---|---|
-| VaR/ES | 6 estimators (Historical, Normal, Student-t, EWMA, Monte Carlo t5, GARCH-FHS); 99% VaR 1.90–2.10% across methods on the demo book; rolling 250-day backtests over 2,250 out-of-sample days: Kupiec + Christoffersen p-values reported, Basel traffic-light **green** (2–3 exceptions in last 250) |
-| Fixed income | Nelson–Siegel–Svensson fit to a G-Sec-shaped curve, **RMSE 0.97 bp**; 10Y bond modified duration **7.05**, convexity **63.5**, DV01 **₹7,024/bp per ₹1 crore face**; key-rate DV01 sums to parallel DV01 (0.0701 vs 0.0702 per 100) |
+| VaR/ES | **Real NSE data**: NIFTY 70% + BANKNIFTY 30%, 2,916 trading days (2015–2026), 17.4% annualised vol. 6 estimators; 99% VaR 2.52% (Gaussian) to 3.38% (GARCH-FHS) on a ₹10 lakh book (₹25,153–₹33,781). Rolling 250-day backtests over 2,666 out-of-sample days **reject all three simple methods** (Historical 39 exceptions vs 26.7 expected, Kupiec p=0.025; Gaussian 49, p<0.001) and land in the Basel **yellow** zone (6–9 exceptions in last 250) — fat tails and volatility clustering, measured on Indian data |
+| Fixed income | Nelson–Siegel–Svensson fit to **observed G-Sec/T-bill yields, 21–24 Dec 2026** (10Y benchmark 7.21% 2036 closing at 7.2372%; source per point in `data/gsec_curve.csv`), fit **RMSE 7.1 bp**; 10Y bond modified duration **7.01**, convexity **62.9**, DV01 **₹6,968/bp per ₹1 crore face**; key-rate DV01 sums to parallel DV01 (0.0696 vs 0.0697 per 100) |
 | Options | BSM + 1st/2nd-order Greeks (delta, gamma, vega, theta, rho, vanna, vomma); hybrid Newton–bisection IV solver, max round-trip error **3.4e-11**; max put–call parity residual **2.7e-12** across a 15-option chain (7/30/90d × 90–110% strikes) |
 
 Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
@@ -41,7 +41,7 @@ Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
 - Shocks by **exact repricing**: parallel ±100/+200 bp, steepener, flattener,
   butterfly — each compared against duration-only and duration+convexity
   approximations so the approximation error is measured, not assumed.
-- DV01 hedge sizing (₹1 crore 10Y → ₹1.69 crore face 5Y), with the residual
+- DV01 hedge sizing (₹1 crore 10Y → ₹1.70 crore face 5Y), with the residual
   key-rate profile stated.
 
 ### 3. `src/options_greeks.py` — Greeks, IV, hedging
@@ -57,13 +57,16 @@ Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
 
 ## Honest limits — read before quoting numbers
 
-- The VaR demo portfolio is **seeded synthetic data** (7 correlated assets,
-  GARCH clustering + Student-t(5) shocks), labelled as such in every output.
-  `load_returns_csv()` swaps in real prices; the companion real-data engine is
+- VaR runs on **real NIFTY/BANKNIFTY daily closes** (`data/nse_index_closes.csv`,
+  Yahoo Finance EOD via [nifty-research-desk](https://github.com/risootooo/nifty-research-desk),
+  2015-01-02 to 2026-11-09). Index closes are not tradable prices and ignore
+  costs/liquidity. The companion engine is
   [var-risk-engine](https://github.com/risootooo/var-risk-engine)
-  (4,988 trading days, 13 estimators, GARCH-FHS Basel green).
-- The G-Sec curve points are an **illustrative G-Sec-shaped curve**, not a live
-  RBI/CCIL print. Replace `TENORS`/`YIELDS` with published yields to run live.
+  (4,988 trading days, 13 estimators, GARCH-FHS Basel green on a global book).
+- G-Sec curve points are **observed yields from 21–24 Dec 2026** with mixed
+  observation dates within that week (T-bill auctions 21/23 Dec, gilt closes
+  24 Dec) — stated per point in `data/gsec_curve.csv`, not hidden. NSS
+  smoothing leaves a 7.1 bp RMSE; residuals are in `results/results.json`.
 - Option spot (25,000) is a **scenario input**, not a market quote. The
   real-chain companion is [greeks-lab](https://github.com/risootooo/greeks-lab)
   (actual NSE bhavcopy, IV smile, dealer GEX, parity diagnostics).

@@ -1,0 +1,9 @@
+tenor_years,instrument,yield_pct,observation_date,source
+0.25,91-day Treasury bill (auction cut-off),6.1077,2026-12-23,Informist gilt review 23 Dec 2026 (RBI auction)
+0.5,182-day Treasury bill,6.64,2026-12-21,TopFund bond yields 21 Dec 2026 (RBI list)
+1,364-day Treasury bill,6.73,2026-12-21,TopFund bond yields 21 Dec 2026 (RBI list)
+3,6.20% GS 2029,6.87,2026-12-21,TopFund bond yields 21 Dec 2026 (RBI list)
+5,6.53% GS 2031 (closing yield),7.1349,2026-12-24,Informist India Gilts Review 24 Dec 2026
+10,7.21% GS 2036 new 10Y benchmark (closing yield),7.2372,2026-12-24,Informist India Gilts Review 24 Dec 2026
+15,7.06% GS 2041 (closing yield),7.4245,2026-12-24,Informist India Gilts Review 24 Dec 2026
+30,7.63% GS 2056 (closing yield),7.7278,2026-12-24,Informist India Gilts Review 24 Dec 2026
