@@ -9,7 +9,7 @@ actually backtests against. Every headline number is reproducible from this
 repo, and every model that fails is reported failing.
 
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-20%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-23%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Data](https://img.shields.io/badge/data-real%20NSE%20%2B%20observed%20G--Sec-teal)
 
@@ -26,7 +26,7 @@ a **dashboard**, and a **CLI that writes a risk report for any portfolio CSV**:
 python -m src.cli --csv prices.csv --weights 0.7,0.3 --book 1000000 --out report.html
 python run_all.py                 # full suite
 python replicas/run_replicas.py   # the three replicas
-python -m pytest tests -q         # 20 tests
+python -m pytest tests -q         # 23 tests
 ```
 
 ```mermaid
@@ -108,7 +108,7 @@ Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
 ```bash
 pip install numpy pandas scipy matplotlib pytest
 python run_all.py            # writes results/ (json, csv, charts)
-python -m pytest tests -q    # 20 tests
+python -m pytest tests -q    # 23 tests
 ```
 
 Tests enforce: ES ≥ VaR for every method, FRTB ES97.5 ≈ VaR99 under normality,
@@ -118,6 +118,17 @@ beating duration-only at +200 bp, key-rate DV01 summing to parallel DV01,
 put–call parity, IV round-trips and no-arb bounds, Greeks vs finite
 differences, gamma sharpening near expiry, and delta-hedge P&L ≈ 0 when
 realised vol equals implied.
+
+## Advanced (`src/advanced.py`) + virtual certificate
+Cornish-Fisher VaR **5.94%** — the expansion *breaks* at excess kurtosis 20.3
+(skew -1.32), overshooting Historical 2.83% by 2.1x: reported as a failure,
+not hidden. Liquidity-adjusted VaR 2.86% (5bp spread); incremental VaR:
+removing NIFTY *raises* VaR (incremental -0.81%), BANKNIFTY adds +0.14%;
+marginal/component VaR NIFTY 3.05% + BANKNIFTY 1.71%; overlapping 10-day
+VaR 8.19% vs sqrt-10 scaled 8.95% (ratio 0.91 — sqrt-of-time overstates here).
+`python -m src.certificate --name "Your Name"` issues a virtual project
+certificate stamped with the verified headline numbers (showcase only,
+not an accredited qualification — stated on its face).
 
 ## Stress, EVT tail, regimes (`src/stress_evt.py`)
 On the real NSE book: worst day **-15.23% (23 Mar 2020)**; Covid crash window

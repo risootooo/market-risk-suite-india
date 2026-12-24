@@ -8,7 +8,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 sys.path.insert(0, str(Path(__file__).parent / "src"))
-import var_es as V, fixed_income as F, options_greeks as O, stress_evt as SE
+import var_es as V, fixed_income as F, options_greeks as O, stress_evt as SE, advanced as ADV
 
 OUT = Path(__file__).parent / "results"; OUT.mkdir(exist_ok=True)
 R = {}
@@ -126,6 +126,16 @@ R["stress_evt"] = {
     "gpd_tail_995": SE.gpd_tail_var_es(port, 0.995),
     "regimes": SE.regime_split(port)}
 pd.DataFrame(R["stress_evt"]["worst_10_days"]).to_csv(OUT / "worst_days.csv", index=False)
+
+# ---- 4b. Advanced: Cornish-Fisher, liquidity, incremental/marginal, multi-day ----
+cf_var, cf_es, cf_diag = ADV.cornish_fisher_var_es(port, 0.99)
+R["advanced"] = {
+    "cornish_fisher": {"var99_pct": cf_var * 100, "es99_pct": cf_es * 100, **cf_diag},
+    "liquidity_adjusted": ADV.liquidity_adjusted_var(
+        R["var_es"]["methods"]["historical"]["var99_pct"], spread_bps=5),
+    "incremental_var": ADV.incremental_var(Rr, [0.7, 0.3]),
+    "marginal_var": ADV.marginal_var(Rr, [0.7, 0.3]),
+    "multiday_10d": ADV.multiday_var(port, 10, 0.99)}
 
 # ---- 5. Dashboard (self-contained HTML, no CDN) ----
 m = R["var_es"]["methods"]; bt = R["var_es"]["backtests_99_rolling250"]

@@ -29,6 +29,7 @@ standard a risk desk actually backtests against. Every headline number is
 reproducible from the repo, and every model that fails is reported failing.</p>
 <a class="btn" href="https://github.com/risootooo/market-risk-suite-india">View on GitHub</a>
 <a class="btn ghost" href="https://github.com/risootooo/market-risk-suite-india/tree/main/replicas">The replicas</a>
+<a class="btn ghost" href="certificate.html">Virtual certificate</a>
 <div class="grid">
 <div class="card"><div class="big">3.38%</div><h3>GARCH-FHS VaR 99%</h3>
 <p>NIFTY 70% + BANKNIFTY 30%, 2,916 trading days. The Gaussian answer is 2.52% — the gap is the fat tail, priced.</p></div>
@@ -40,17 +41,40 @@ reproducible from the repo, and every model that fails is reported failing.</p>
 <p>Hybrid Newton–bisection with no-arbitrage bounds first. Impossible prices return NaN — never a fantasy implied vol.</p></div>
 <div class="card"><div class="big">−39.1%</div><h3>Covid stress window</h3>
 <p>19 Feb–23 Mar 2020 replayed on the book; worst day −15.23%. GPD tail ξ=0.29; regime VaR99 runs 1.90% calm to 4.11% stressed.</p></div>
-<div class="card"><div class="big">19 tests</div><h3>Enforced, not asserted</h3>
+<div class="card"><div class="big">23 tests</div><h3>Enforced, not asserted</h3>
 <p>Component ES sums to portfolio ES, Greeks match finite differences, parity holds to 2.7e-12 — each claim has a test that would catch it lying.</p></div>
 </div>
 <h2>Run it on your own portfolio</h2>
 <pre>python -m src.cli --csv prices.csv --weights 0.7,0.3 --book 1000000 --out report.html
 python run_all.py            # full suite: VaR/ES + G-Sec + Greeks + stress
 python replicas/run_replicas.py
-python -m pytest tests -q    # 19 tests</pre>
+python -m pytest tests -q    # 23 tests</pre>
 <p class="small">CSV format: first column dates, then one close-price column per asset.
 The CLI writes a self-contained HTML risk report — six VaR estimators, backtests,
 component ES, stress and tail — for any book you give it.</p>
+
+<h2>Try it: what is at risk on your book?</h2>
+<div class="card">
+<label>Book size (&#8377; lakh): <b id="bookv">10</b></label>
+<input type="range" id="book" min="1" max="500" value="10" style="width:100%">
+<table><tr><th>Method</th><th>VaR 99%</th><th>Amount at risk</th></tr>
+<tr><td>Gaussian</td><td>2.52%</td><td id="g"></td></tr>
+<tr><td>Historical</td><td>2.83%</td><td id="h"></td></tr>
+<tr><td>GARCH-FHS</td><td>3.38%</td><td id="f"></td></tr>
+<tr><td>Cornish-Fisher (breaks: kurtosis 20)</td><td>5.94%</td><td id="c"></td></tr></table>
+<p class="small">NIFTY 70% + BANKNIFTY 30% book, 1-day 99% VaR. Drag the slider —
+the Gaussian/GARCH gap is the fat tail your capital has to cover.</p></div>
+<script>
+const fmt=n=>'\u20B9'+Math.round(n).toLocaleString('en-IN');
+function upd(){const b=document.getElementById('book').value*100000;
+document.getElementById('bookv').textContent=document.getElementById('book').value;
+document.getElementById('g').textContent=fmt(b*0.0252);
+document.getElementById('h').textContent=fmt(b*0.0283);
+document.getElementById('f').textContent=fmt(b*0.0338);
+document.getElementById('c').textContent=fmt(b*0.0594);}
+document.getElementById('book').addEventListener('input',upd);upd();
+</script>
+
 <h2>Honest limits</h2>
 <p class="small">Index closes are not tradable prices; costs, liquidity and intraday
 risk are ignored. The G-Sec curve mixes observation dates within 21–24 Dec 2026,

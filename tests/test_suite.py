@@ -109,3 +109,25 @@ def test_cli_report_builds_and_matches(tmp_path=None):
     assert r["methods"]["GARCH-FHS"]["var99_pct"] > r["methods"]["Parametric Normal"]["var99_pct"]
     html = cli.render_html(r)
     assert "Portfolio Risk Report" in html and "Basel" in html
+
+import advanced as ADV
+def test_cornish_fisher_above_gaussian_on_fat_tails():
+    port = V.demo_portfolio(2000) @ np.full(7, 1/7)
+    cf, es, d = ADV.cornish_fisher_var_es(port, 0.99)
+    g, _ = V.parametric(port, 0.99, "normal")
+    assert cf > g and es > cf
+
+def test_multiday_and_incremental():
+    R = V.demo_portfolio(1500); w = np.full(7, 1/7)
+    md = ADV.multiday_var(R @ w, 10, 0.99)
+    assert md["n_windows"] == 1491 and md["es_pct"] > md["var_pct"] > 0
+    iv = ADV.incremental_var(R, w)
+    assert len(iv["incremental_var_pct"]) == 7
+    mv = ADV.marginal_var(R, w)
+    assert abs(sum(mv["component_var_pct"]) - mv["var_pct"]) < 1.5
+
+def test_certificate_issues_with_disclaimer():
+    import sys; sys.path.insert(0, "src")
+    import certificate
+    html, cid = certificate.certificate_html("Test Name", "2026-12-25")
+    assert "Test Name" in html and "Not an accredited" in html and len(cid) == 16

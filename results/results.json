@@ -621,5 +621,46 @@
         "worst_day_pct": 15.226529748921777
       }
     }
+  },
+  "advanced": {
+    "cornish_fisher": {
+      "var99_pct": 5.935858634997659,
+      "es99_pct": 10.617081786982066,
+      "skew": -1.3225700853854714,
+      "excess_kurtosis": 20.306285494728364,
+      "z_cf": 5.442914798670675
+    },
+    "liquidity_adjusted": {
+      "market_var_pct": 2.8316630234863664,
+      "liquidity_cost_pct": 0.025,
+      "lvar_pct": 2.8566630234863664,
+      "horizon_days": 1
+    },
+    "incremental_var": {
+      "portfolio_var_pct": 2.8316630234863664,
+      "incremental_var_pct": [
+        -0.8081996727056555,
+        0.14491293440380798
+      ]
+    },
+    "marginal_var": {
+      "var_pct": 2.8316630234863664,
+      "marginal_var_pct": [
+        4.358767808760035,
+        5.7021263913868685
+      ],
+      "component_var_pct": [
+        3.0511374661320243,
+        1.7106379174160604
+      ]
+    },
+    "multiday_10d": {
+      "horizon_days": 10,
+      "n_windows": 2907,
+      "var_pct": 8.185123494763443,
+      "es_pct": 16.053348285207488,
+      "sqrt_scaled_var_pct": 8.954504720295786,
+      "scaling_ratio": 0.9140788631459978
+    }
   }
 }
