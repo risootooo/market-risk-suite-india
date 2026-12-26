@@ -9,7 +9,7 @@ actually backtests against. Every headline number is reproducible from this
 repo, and every model that fails is reported failing.
 
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-23%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-25%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Data](https://img.shields.io/badge/data-real%20NSE%20%2B%20observed%20G--Sec-teal)
 
@@ -26,7 +26,7 @@ a **dashboard**, and a **CLI that writes a risk report for any portfolio CSV**:
 python -m src.cli --csv prices.csv --weights 0.7,0.3 --book 1000000 --out report.html
 python run_all.py                 # full suite
 python replicas/run_replicas.py   # the three replicas
-python -m pytest tests -q         # 23 tests
+python -m pytest tests -q         # 25 tests
 ```
 
 ```mermaid
@@ -61,6 +61,12 @@ Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
 - Backtesting done properly: **Kupiec** (exception count) *and*
   **Christoffersen** (exception clustering) — a model can pass the first and
   fail the second, which is exactly when it matters.
+- **ES backtested too (Acerbi–Székely Z1/Z2, 97.5% FRTB lens):** rolling
+  250-day out-of-sample over 2,666 days, every simple method's ES ran low —
+  Z2 = **+0.39 (Historical), +0.59 (Gaussian), +0.61 (EWMA)** vs 0 for a
+  correct forecast (86/85/95 exceptions vs 66.7 expected; Z1 severity
+  +0.08/+0.25/+0.13). Historical ES is least wrong, Gaussian tail severity
+  worst — reported failing, like the VaR backtests.
 - Basel traffic-light zone, and **component ES** (Euler allocation, sums to
   portfolio ES — enforced by test).
 
@@ -108,12 +114,12 @@ Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
 ```bash
 pip install numpy pandas scipy matplotlib pytest
 python run_all.py            # writes results/ (json, csv, charts)
-python -m pytest tests -q    # 23 tests
+python -m pytest tests -q    # 25 tests
 ```
 
 Tests enforce: ES ≥ VaR for every method, FRTB ES97.5 ≈ VaR99 under normality,
 Kupiec rejecting a bad model, Christoffersen detecting clustered exceptions,
-component ES summing to portfolio ES, NSS fit tightness, duration+convexity
+component ES summing to portfolio ES, Acerbi–Székely Z1/Z2 = 0 on a perfect ES forecast and +1 when ES is halved, NSS fit tightness, duration+convexity
 beating duration-only at +200 bp, key-rate DV01 summing to parallel DV01,
 put–call parity, IV round-trips and no-arb bounds, Greeks vs finite
 differences, gamma sharpening near expiry, and delta-hedge P&L ≈ 0 when

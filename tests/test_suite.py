@@ -131,3 +131,17 @@ def test_certificate_issues_with_disclaimer():
     import certificate
     html, cid = certificate.certificate_html("Test Name", "2026-12-25")
     assert "Test Name" in html and "Not an accredited" in html and len(cid) == 16
+
+def test_acerbi_szekely_perfect_and_understated_es():
+    # 2.5% exceptions, each loss exactly = forecast ES -> Z1 = Z2 = 0
+    losses = np.zeros(1000); losses[:25] = 0.04
+    out = V.acerbi_szekely(losses, np.full(1000, 0.03), np.full(1000, 0.04), 0.975)
+    assert abs(out["z1"]) < 1e-12 and abs(out["z2"]) < 1e-12 and out["exceptions"] == 25
+    # Same losses, ES forecast halved -> tail losses double the forecast
+    bad = V.acerbi_szekely(losses, np.full(1000, 0.03), np.full(1000, 0.02), 0.975)
+    assert abs(bad["z1"] - 1.0) < 1e-12 and abs(bad["z2"] - 1.0) < 1e-12
+
+def test_rolling_es_backtest_out_of_sample_shape():
+    out = V.rolling_es_backtest(R, window=250, alpha=0.975, method="historical")
+    assert out["T"] == len(R) - 250 and out["mean_es_pct"] > 0
+    assert np.isfinite(out["z2"])

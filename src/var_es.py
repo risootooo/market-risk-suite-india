@@ -112,6 +112,38 @@ def rolling_backtest(returns, window=250, alpha=0.99, method="historical"):
             "kupiec_p": kp, "christoffersen_p": cp,
             "last250_exceptions": last250, "basel_zone": basel_zone(last250)}
 
+def acerbi_szekely(losses, var_forecasts, es_forecasts, alpha=0.975):
+    """Acerbi-Szekely (2014) ES backtest statistics. Both have expectation 0
+    under a correct ES forecast; positive values mean realised tail losses
+    exceeded forecast ES (ES too low), negative mean ES was conservative.
+    Z1 conditions on VaR exceptions only (tail severity); Z2 is unconditional
+    (severity x exception frequency, the FRTB-relevant lens)."""
+    L = np.asarray(losses, float); v = np.asarray(var_forecasts, float)
+    e = np.asarray(es_forecasts, float)
+    if not (len(L) == len(v) == len(e)) or len(L) == 0:
+        raise ValueError("losses/var/es forecasts must be non-empty, equal length")
+    if np.any(e <= 0):
+        raise ValueError("ES forecasts must be positive")
+    exc = L > v; n = int(exc.sum())
+    z1 = float(np.mean((L / e)[exc]) - 1) if n else float("nan")
+    z2 = float(np.sum(exc * L / e) / (len(L) * (1 - alpha)) - 1)
+    return {"alpha": alpha, "T": len(L), "exceptions": n,
+            "expected_exceptions": round(len(L) * (1 - alpha), 1),
+            "z1": z1, "z2": z2, "mean_es_pct": float(e.mean() * 100)}
+
+def rolling_es_backtest(returns, window=250, alpha=0.975, method="historical"):
+    """Out-of-sample ES backtest: each day's VaR/ES forecast uses only the
+    trailing `window` days, then Acerbi-Szekely Z1/Z2 score the forecasts."""
+    r = np.asarray(returns, float); losses, vfs, efs = [], [], []
+    for t in range(window, len(r)):
+        hist = r[t - window:t]
+        if method == "historical": var, es = historical(hist, alpha)
+        elif method == "parametric": var, es = parametric(hist, alpha)
+        elif method == "ewma": var, es = ewma_var_es(hist, alpha)
+        else: raise ValueError(method)
+        losses.append(-r[t]); vfs.append(var); efs.append(es)
+    return {"method": method, **acerbi_szekely(losses, vfs, efs, alpha)}
+
 def component_es(asset_returns, weights, alpha=0.975):
     """Euler allocation of ES to assets (sums to portfolio ES)."""
     R = np.asarray(asset_returns, float); w = np.asarray(weights, float)

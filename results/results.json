@@ -93,6 +93,38 @@
         "basel_zone": "yellow"
       }
     ],
+    "es_backtests_975_rolling250": [
+      {
+        "method": "historical",
+        "alpha": 0.975,
+        "T": 2666,
+        "exceptions": 86,
+        "expected_exceptions": 66.7,
+        "z1": 0.07567636823464174,
+        "z2": 0.3879695073995362,
+        "mean_es_pct": 2.9022225793515637
+      },
+      {
+        "method": "parametric",
+        "alpha": 0.975,
+        "T": 2666,
+        "exceptions": 85,
+        "expected_exceptions": 66.7,
+        "z1": 0.2502747126849969,
+        "z2": 0.5944988833942182,
+        "mean_es_pct": 2.356418323588184
+      },
+      {
+        "method": "ewma",
+        "alpha": 0.975,
+        "T": 2666,
+        "exceptions": 95,
+        "expected_exceptions": 66.7,
+        "z1": 0.12758758099678924,
+        "z2": 0.6072141064470344,
+        "mean_es_pct": 2.231535805801639
+      }
+    ],
     "component_es975_pct": [
       2.1684908856756113,
       1.2183254457330868

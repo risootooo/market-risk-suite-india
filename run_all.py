@@ -35,15 +35,18 @@ fv, fe, ginfo = V.garch_fhs(port, 0.99); fv2, fe2, _ = V.garch_fhs(port, 0.975)
 methods["garch_fhs"] = {"var99_pct": fv*100, "es99_pct": fe*100, "var975_pct": fv2*100,
                         "es975_frtb_pct": fe2*100, "var99_inr": fv*book, "es975_inr": fe2*book}
 backtests = [V.rolling_backtest(port, 250, 0.99, m) for m in ("historical", "parametric", "ewma")]
+es_backtests = [V.rolling_es_backtest(port, 250, 0.975, m) for m in ("historical", "parametric", "ewma")]
 cvar, ces, comp = V.component_es(Rr, w, 0.975)
 R["var_es"] = {"data": "REAL NSE index closes (NIFTY 70% + BANKNIFTY 30%), Yahoo EOD via nifty-research-desk, " + str(closes.index.min().date()) + " to " + str(closes.index.max().date()),
                "n_days": len(port), "ann_vol_pct": float(port.std(ddof=1)*np.sqrt(252)*100),
                "book_inr": book, "methods": methods, "garch": ginfo,
                "backtests_99_rolling250": backtests,
+               "es_backtests_975_rolling250": es_backtests,
                "component_es975_pct": (comp*100).tolist(),
                "component_es_sum_check_pct": float(comp.sum()*100), "es975_pct": ces*100}
 pd.DataFrame(methods).T.to_csv(OUT / "var_es_methods.csv")
 pd.DataFrame(backtests).to_csv(OUT / "var_es_backtests.csv", index=False)
+pd.DataFrame(es_backtests).to_csv(OUT / "es_backtests.csv", index=False)
 fig, ax = plt.subplots(figsize=(8, 4))
 ax.hist(-port*100, bins=80, color="#33526e"); ax.axvline(methods["historical"]["var99_pct"], color="crimson", label="HS VaR99")
 ax.axvline(methods["garch_fhs"]["es975_frtb_pct"], color="darkorange", label="GARCH-FHS ES97.5 (FRTB)")
@@ -144,6 +147,8 @@ rows = "".join(f"<tr><td>{k}</td><td>{v['var99_pct']:.2f}%</td><td>{v['es975_frt
 brows = "".join(f"<tr><td>{b['method']}</td><td>{b['exceptions']}/{b['T']}</td>"
                 f"<td>{b['kupiec_p']:.3f}</td><td>{b['christoffersen_p']:.3f}</td>"
                 f"<td>{b['basel_zone']}</td></tr>" for b in bt)
+erows = "".join(f"<tr><td>{b['method']}</td><td>{b['exceptions']}/{b['T']}</td>"
+                f"<td>{b['z1']:.3f}</td><td>{b['z2']:.3f}</td></tr>" for b in es_backtests)
 html = f"""<!DOCTYPE html><html><head><meta charset='utf-8'>
 <title>Market Risk Suite India — Dashboard</title>
 <style>body{{font-family:system-ui,sans-serif;margin:2rem;background:#0f1c28;color:#e8eef4}}
@@ -157,6 +162,8 @@ Full numbers: results.json. Educational, not investment advice.</p>
 <table><tr><th>Method</th><th>VaR99</th><th>ES97.5</th><th>VaR99 Rs</th></tr>{rows}</table>
 <h2>Backtests (rolling 250d, 99%)</h2>
 <table><tr><th>Method</th><th>Exceptions</th><th>Kupiec p</th><th>Christoffersen p</th><th>Basel</th></tr>{brows}</table>
+<h2>ES backtests (Acerbi-Szekely, rolling 250d, 97.5% FRTB; 0 = correct, &gt;0 = ES too low)</h2>
+<table><tr><th>Method</th><th>Exceptions</th><th>Z1 (severity)</th><th>Z2 (unconditional)</th></tr>{erows}</table>
 <h2>Stress</h2><p>Covid crash window: {R['stress_evt']['covid_crash']}</p>
 <p>GPD tail (99%): {R['stress_evt']['gpd_tail_99']}</p>
 <p>Regimes: {R['stress_evt']['regimes']}</p>
