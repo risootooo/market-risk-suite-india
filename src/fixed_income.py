@@ -83,3 +83,37 @@ SHOCKS = {
     "flattener": lambda t: -0.01 * np.tanh((np.asarray(t, float) - 5) / 5),
     "butterfly_belly_up": lambda t: 0.01 * np.exp(-((np.asarray(t, float) - 7) ** 2) / 18),
 }
+
+def carry_rolldown(maturity, coupon, params, horizon=1.0, face=100.0):
+    """Static-curve carry + roll-down over `horizon` years, and the
+    breakeven parallel yield rise at the horizon that wipes it out.
+
+    Horizon must land on a coupon date (multiple of 0.5y, < maturity), so
+    the horizon price is ex-coupon with no accrued-interest fudge.
+    Coupons received during the horizon are counted at face value
+    (no reinvestment income) - stated, not hidden.
+    Decomposition: total = carry (coupons / P0) + roll-down
+    ((P_horizon - P0) / P0), where P_horizon prices the aged bond
+    (maturity - horizon) on the SAME curve. Breakeven solves for the
+    parallel shift s with P_horizon(s) - P0 + coupons = 0 by brentq.
+    """
+    if horizon <= 0 or horizon >= maturity or abs(horizon * 2 - round(horizon * 2)) > 1e-9:
+        raise ValueError("horizon must be a multiple of 0.5y and < maturity")
+    p0 = price_on_curve(maturity, coupon, params, face=face)
+    p_h = price_on_curve(maturity - horizon, coupon, params, face=face)
+    coupons = coupon * face * horizon
+    def pnl_at_shift(s):
+        shocked = price_on_curve(maturity - horizon, coupon, params,
+                                 lambda t: np.full_like(np.asarray(t, float), s),
+                                 face=face)
+        return shocked - p0 + coupons
+    lo, hi = -0.05, 0.10
+    breakeven_bp = (float(optimize.brentq(pnl_at_shift, lo, hi) * 10_000)
+                    if pnl_at_shift(lo) * pnl_at_shift(hi) < 0 else float("nan"))
+    return {"horizon_years": float(horizon), "price_now": float(p0),
+            "price_horizon_static_curve": float(p_h),
+            "coupons_received": float(coupons),
+            "carry_pct": float(coupons / p0 * 100),
+            "rolldown_pct": float((p_h - p0) / p0 * 100),
+            "total_return_pct": float((p_h - p0 + coupons) / p0 * 100),
+            "breakeven_parallel_rise_bp": breakeven_bp}

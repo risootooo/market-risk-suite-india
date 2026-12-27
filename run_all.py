@@ -77,6 +77,8 @@ for sname, shock in F.SHOCKS.items():
 face = 10_000_000
 dv01_10 = fi["bonds"]["10Y_7.21_2036"]["dv01_per100"] * face / 100
 dv01_5_per100 = fi["bonds"]["5Y_6.53_2031"]["dv01_per100"]
+fi["carry_rolldown_1y_static_curve"] = {
+    name: F.carry_rolldown(mat, cpn, params) for name, (mat, cpn) in bonds.items()}
 fi["hedge"] = {"position": "long Rs 1 crore face 10Y", "dv01_inr_per_bp": dv01_10,
                "hedge_5y_face_inr": dv01_10 / dv01_5_per100 * 100,
                "note": "DV01-neutral only; key-rate profile shows residual curve (twist) risk"}
@@ -149,6 +151,9 @@ brows = "".join(f"<tr><td>{b['method']}</td><td>{b['exceptions']}/{b['T']}</td>"
                 f"<td>{b['basel_zone']}</td></tr>" for b in bt)
 erows = "".join(f"<tr><td>{b['method']}</td><td>{b['exceptions']}/{b['T']}</td>"
                 f"<td>{b['z1']:.3f}</td><td>{b['z2']:.3f}</td></tr>" for b in es_backtests)
+crows = "".join(f"<tr><td>{k}</td><td>{v['carry_pct']:.2f}%</td><td>{v['rolldown_pct']:.2f}%</td>"
+                f"<td>{v['total_return_pct']:.2f}%</td><td>+{v['breakeven_parallel_rise_bp']:.0f} bp</td></tr>"
+                for k, v in fi["carry_rolldown_1y_static_curve"].items())
 html = f"""<!DOCTYPE html><html><head><meta charset='utf-8'>
 <title>Market Risk Suite India — Dashboard</title>
 <style>body{{font-family:system-ui,sans-serif;margin:2rem;background:#0f1c28;color:#e8eef4}}
@@ -164,6 +169,8 @@ Full numbers: results.json. Educational, not investment advice.</p>
 <table><tr><th>Method</th><th>Exceptions</th><th>Kupiec p</th><th>Christoffersen p</th><th>Basel</th></tr>{brows}</table>
 <h2>ES backtests (Acerbi-Szekely, rolling 250d, 97.5% FRTB; 0 = correct, &gt;0 = ES too low)</h2>
 <table><tr><th>Method</th><th>Exceptions</th><th>Z1 (severity)</th><th>Z2 (unconditional)</th></tr>{erows}</table>
+<h2>G-Sec carry + roll-down (1y, static observed curve; breakeven = parallel rise that wipes it out)</h2>
+<table><tr><th>Bond</th><th>Carry</th><th>Roll-down</th><th>Total</th><th>Breakeven</th></tr>{crows}</table>
 <h2>Stress</h2><p>Covid crash window: {R['stress_evt']['covid_crash']}</p>
 <p>GPD tail (99%): {R['stress_evt']['gpd_tail_99']}</p>
 <p>Regimes: {R['stress_evt']['regimes']}</p>

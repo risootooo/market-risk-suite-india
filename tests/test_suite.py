@@ -145,3 +145,23 @@ def test_rolling_es_backtest_out_of_sample_shape():
     out = V.rolling_es_backtest(R, window=250, alpha=0.975, method="historical")
     assert out["T"] == len(R) - 250 and out["mean_es_pct"] > 0
     assert np.isfinite(out["z2"])
+
+def test_carry_rolldown_decomposition_and_breakeven():
+    params, _, _ = F.fit_nss()
+    out = F.carry_rolldown(10, 0.0721, params, horizon=1.0)
+    assert abs(out["carry_pct"] + out["rolldown_pct"] - out["total_return_pct"]) < 1e-9
+    assert out["rolldown_pct"] > 0  # upward-sloping observed curve: aging rolls to lower yields
+    s = out["breakeven_parallel_rise_bp"] / 10_000
+    p_h = F.price_on_curve(9, 0.0721, params,
+                           lambda t: np.full_like(np.asarray(t, float), s))
+    assert abs(p_h - out["price_now"] + out["coupons_received"]) < 1e-6
+
+def test_breakeven_cushion_shrinks_with_duration():
+    params, _, _ = F.fit_nss()
+    be = [F.carry_rolldown(m, c, params)["breakeven_parallel_rise_bp"]
+          for m, c in [(5, 0.0653), (10, 0.0721), (30, 0.0763)]]
+    assert be[0] > be[1] > be[2] > 0
+    try:
+        F.carry_rolldown(10, 0.0721, params, horizon=0.3); assert False
+    except ValueError:
+        pass

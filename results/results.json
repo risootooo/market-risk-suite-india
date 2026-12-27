@@ -273,6 +273,38 @@
         "dur_conv_error": 0.30214610110792695
       }
     },
+    "carry_rolldown_1y_static_curve": {
+          "5Y_6.53_2031": {
+                "horizon_years": 1.0,
+                "price_now": 97.93550908168879,
+                "price_horizon_static_curve": 98.59059141456885,
+                "coupons_received": 6.529999999999999,
+                "carry_pct": 6.667653092560405,
+                "rolldown_pct": 0.6688915379340569,
+                "total_return_pct": 7.336544630494463,
+                "breakeven_parallel_rise_bp": 220.46616205398186
+          },
+          "10Y_7.21_2036": {
+                "horizon_years": 1.0,
+                "price_now": 99.45625361955412,
+                "price_horizon_static_curve": 99.7131230978924,
+                "coupons_received": 7.21,
+                "carry_pct": 7.2494184504275765,
+                "rolldown_pct": 0.2582738329566286,
+                "total_return_pct": 7.507692283384204,
+                "breakeven_parallel_rise_bp": 120.70733900756541
+          },
+          "30Y_7.63_2056": {
+                "horizon_years": 1.0,
+                "price_now": 101.8701406150832,
+                "price_horizon_static_curve": 101.88249143609262,
+                "coupons_received": 7.630000000000001,
+                "carry_pct": 7.489927817838193,
+                "rolldown_pct": 0.012124083597850053,
+                "total_return_pct": 7.502051901436044,
+                "breakeven_parallel_rise_bp": 69.06423768660305
+          }
+    },
     "hedge": {
       "position": "long Rs 1 crore face 10Y",
       "dv01_inr_per_bp": 6968.147507809164,
