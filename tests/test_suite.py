@@ -165,3 +165,31 @@ def test_breakeven_cushion_shrinks_with_duration():
         F.carry_rolldown(10, 0.0721, params, horizon=0.3); assert False
     except ValueError:
         pass
+
+def test_charm_color_vs_finite_difference():
+    # q != 0 so the dividend terms in charm/color are exercised, both kinds
+    S, K, T, r, sig, q = 25000, 24000, 30/365, 0.065, 0.14, 0.012
+    h = 1e-5
+    for kind in ("call", "put"):
+        g = O.greeks(S, K, T, r, sig, kind, q)
+        fd_charm = -(O.greeks(S, K, T+h, r, sig, kind, q)["delta"]
+                     - O.greeks(S, K, T-h, r, sig, kind, q)["delta"]) / (2*h) / 365
+        fd_color = -(O.greeks(S, K, T+h, r, sig, kind, q)["gamma"]
+                     - O.greeks(S, K, T-h, r, sig, kind, q)["gamma"]) / (2*h) / 365
+        assert abs(g["charm_per_day"] - fd_charm) < 1e-8
+        assert abs(g["color_per_day"] - fd_color) < 1e-10
+
+def test_hedge_drift_prediction_and_expiry_acceleration():
+    atm7 = O.hedge_drift(25000, 25000, 7/365, 0.065, 0.12)
+    atm30 = O.hedge_drift(25000, 25000, 30/365, 0.065, 0.12)
+    # Linear charm/color prediction tracks exact next-day Greeks closely
+    assert abs(atm30["delta_predicted"] - atm30["delta_exact_later"]) < 2e-5
+    assert abs(atm30["gamma_predicted"] - atm30["gamma_exact_later"]) < 1e-6
+    # ATM delta drifts down as expiry nears (r > 0), faster at 7d than 30d,
+    # and gamma grows overnight -- faster near expiry
+    assert atm7["charm_per_day"] < atm30["charm_per_day"] < 0
+    assert atm7["gamma_growth_pct_exact"] > atm30["gamma_growth_pct_exact"] > 0
+    try:
+        O.hedge_drift(25000, 25000, 7/365, 0.065, 0.12, days=7); assert False
+    except ValueError:
+        pass

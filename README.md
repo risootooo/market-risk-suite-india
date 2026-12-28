@@ -9,7 +9,7 @@ actually backtests against. Every headline number is reproducible from this
 repo, and every model that fails is reported failing.
 
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-27%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-29%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Data](https://img.shields.io/badge/data-real%20NSE%20%2B%20observed%20G--Sec-teal)
 
@@ -26,7 +26,7 @@ a **dashboard**, and a **CLI that writes a risk report for any portfolio CSV**:
 python -m src.cli --csv prices.csv --weights 0.7,0.3 --book 1000000 --out report.html
 python run_all.py                 # full suite
 python replicas/run_replicas.py   # the three replicas
-python -m pytest tests -q         # 27 tests
+python -m pytest tests -q         # 29 tests
 ```
 
 ```mermaid
@@ -46,7 +46,7 @@ flowchart LR
 |---|---|
 | VaR/ES | **Real NSE data**: NIFTY 70% + BANKNIFTY 30%, 2,916 trading days (2015–2026), 17.4% annualised vol. 6 estimators; 99% VaR 2.52% (Gaussian) to 3.38% (GARCH-FHS) on a ₹10 lakh book (₹25,153–₹33,781). Rolling 250-day backtests over 2,666 out-of-sample days **reject all three simple methods** (Historical 39 exceptions vs 26.7 expected, Kupiec p=0.025; Gaussian 49, p<0.001) and land in the Basel **yellow** zone (6–9 exceptions in last 250) — fat tails and volatility clustering, measured on Indian data |
 | Fixed income | Nelson–Siegel–Svensson fit to **observed G-Sec/T-bill yields, 21–24 Dec 2026** (10Y benchmark 7.21% 2036 closing at 7.2372%; source per point in `data/gsec_curve.csv`), fit **RMSE 7.1 bp**; 10Y bond modified duration **7.01**, convexity **62.9**, DV01 **₹6,968/bp per ₹1 crore face**; key-rate DV01 sums to parallel DV01 (0.0696 vs 0.0697 per 100) |
-| Options | BSM + 1st/2nd-order Greeks (delta, gamma, vega, theta, rho, vanna, vomma); hybrid Newton–bisection IV solver, max round-trip error **3.4e-11**; max put–call parity residual **2.7e-12** across a 15-option chain (7/30/90d × 90–110% strikes) |
+| Options | BSM + 1st/2nd-order Greeks (delta, gamma, vega, theta, rho, vanna, vomma, charm, color); hybrid Newton–bisection IV solver, max round-trip error **3.4e-11**; max put–call parity residual **2.7e-12** across a 15-option chain (7/30/90d × 90–110% strikes) |
 
 Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
 
@@ -97,6 +97,13 @@ Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
   **delta-hedging simulation**: short ATM option hedged daily — mean P&L ≈ 0
   when realised vol = implied, losses when realised (18%) > implied (12%),
   which is the gamma/theta tradeoff in numbers.
+- **Charm + color (overnight hedge drift, spot/vol unchanged):** an ATM
+  hedge set today is stale tomorrow even with no market move — charm
+  **−0.00237/day at 7d** (delta 0.5332 → 0.5307 exact next day) vs
+  −0.00113/day at 30d and −0.00063/day at 90d, while gamma grows
+  **+8.07% overnight at 7d** (+1.76% at 30d, +0.61% at 90d, exact
+  repricing; linear color prediction stated beside it in
+  `results.json`). Scenario spot/vol, labelled as such.
 
 ## Honest limits — read before quoting numbers
 
@@ -120,7 +127,7 @@ Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
 ```bash
 pip install numpy pandas scipy matplotlib pytest
 python run_all.py            # writes results/ (json, csv, charts)
-python -m pytest tests -q    # 27 tests
+python -m pytest tests -q    # 29 tests
 ```
 
 Tests enforce: ES ≥ VaR for every method, FRTB ES97.5 ≈ VaR99 under normality,
@@ -128,8 +135,9 @@ Kupiec rejecting a bad model, Christoffersen detecting clustered exceptions,
 component ES summing to portfolio ES, carry+roll-down decomposition and breakeven repricing to zero, Acerbi–Székely Z1/Z2 = 0 on a perfect ES forecast and +1 when ES is halved, NSS fit tightness, duration+convexity
 beating duration-only at +200 bp, key-rate DV01 summing to parallel DV01,
 put–call parity, IV round-trips and no-arb bounds, Greeks vs finite
-differences, gamma sharpening near expiry, and delta-hedge P&L ≈ 0 when
-realised vol equals implied.
+differences, charm/color vs finite differences (call and put, q≠0) and
+hedge-drift prediction vs exact next-day Greeks, gamma sharpening near
+expiry, and delta-hedge P&L ≈ 0 when realised vol equals implied.
 
 ## Advanced (`src/advanced.py`) + virtual certificate
 Cornish-Fisher VaR **5.94%** — the expansion *breaks* at excess kurtosis 20.3

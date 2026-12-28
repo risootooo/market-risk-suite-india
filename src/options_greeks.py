@@ -1,8 +1,10 @@
-"""Options analytics: Black-Scholes-Merton price + 1st/2nd-order Greeks,
+"""Options analytics: Black-Scholes-Merton price + 1st/2nd-order Greeks
+(incl. charm/color: delta/gamma drift per calendar day passing),
 hybrid Newton-bisection implied-vol solver with no-arbitrage bounds,
 put-call parity check, vol-smile construction, full-revaluation scenario
 P&L vs delta / delta-gamma-vega approximations, delta-hedge simulation.
-Units: vega per 1 vol point, theta per calendar day, rho per 1 rate point."""
+Units: vega per 1 vol point, theta/charm/color per calendar day passing
+(spot/vol unchanged), rho per 1 rate point."""
 import numpy as np
 from scipy import stats
 
@@ -30,12 +32,38 @@ def greeks(S, K, T, r, sigma, kind="call", q=0.0):
     theta_put = (-S * disc_q * pdf * sigma / (2 * np.sqrt(T))
                  + r * K * disc_r * cdf(-d2) - q * S * disc_q * cdf(-d1))
     rho = (K * T * disc_r * cdf(d2) if kind == "call" else -K * T * disc_r * cdf(-d2)) / 100
+    # Charm/color: d(delta)/dt and d(gamma)/dt as calendar time passes
+    # (T shrinks), spot/vol unchanged. d1_T = d(d1)/dT.
+    d1_T = -d2 / (2 * T) + (r - q) / (sigma * np.sqrt(T))
+    delta_T = (-q * disc_q * cdf(d1) if kind == "call"
+               else q * disc_q * cdf(-d1)) + disc_q * pdf * d1_T
+    gamma_T = gamma * (-q - d1 * d1_T - 1 / (2 * T))
     return {"price": bsm_price(S, K, T, r, sigma, kind, q), "delta": float(delta),
             "gamma": float(gamma), "vega_per_volpt": float(vega_raw / 100),
             "theta_per_day": float((theta_call if kind == "call" else theta_put) / 365),
             "rho_per_ratept": float(rho),
             "vanna": float(-disc_q * pdf * d2 / sigma),
-            "vomma_per_volpt": float(vega_raw * d1 * d2 / sigma / 100)}
+            "vomma_per_volpt": float(vega_raw * d1 * d2 / sigma / 100),
+            "charm_per_day": float(-delta_T / 365),
+            "color_per_day": float(-gamma_T / 365)}
+
+def hedge_drift(S, K, T, r, sigma, kind="call", q=0.0, days=1):
+    """Overnight hedge drift if spot/vol are unchanged: charm/color linear
+    prediction vs exact Greeks `days` later. A delta hedge set today is
+    stale tomorrow by charm even with no market move -- near expiry the
+    drift (and gamma growth, color) accelerates."""
+    if T - days / 365 <= 0:
+        raise ValueError("horizon must end before expiry")
+    now = greeks(S, K, T, r, sigma, kind, q)
+    later = greeks(S, K, T - days / 365, r, sigma, kind, q)
+    return {"days": days, "delta_now": now["delta"], "gamma_now": now["gamma"],
+            "charm_per_day": now["charm_per_day"],
+            "color_per_day": now["color_per_day"],
+            "delta_predicted": now["delta"] + now["charm_per_day"] * days,
+            "delta_exact_later": later["delta"],
+            "gamma_predicted": now["gamma"] + now["color_per_day"] * days,
+            "gamma_exact_later": later["gamma"],
+            "gamma_growth_pct_exact": (later["gamma"] / now["gamma"] - 1) * 100}
 
 def implied_vol(price, S, K, T, r, kind="call", q=0.0, tol=1e-10):
     """Hybrid solver: no-arb bounds first, Newton steps, bisection fallback.

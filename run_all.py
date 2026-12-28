@@ -109,6 +109,9 @@ opt["max_iv_roundtrip_error"] = float(max(iv_errors))
 opt["scenario_30d_atm_call"] = O.scenario_pnl(S, S, 30/365, r, float(O.smile_vol(1.0)))
 opt["delta_hedge_realised_eq_implied"] = O.delta_hedge_sim()
 opt["delta_hedge_realised_18_vs_implied_12"] = O.delta_hedge_sim(realised_vol=0.18)
+# Overnight hedge drift (charm/color), ATM scenario spot/vol, no market move
+opt["hedge_drift_atm_1d"] = {f"{d}d": O.hedge_drift(S, S, d/365, r, 0.12)
+                             for d in (7, 30, 90)}
 R["options"] = opt
 pd.DataFrame(opt["chain"]).to_csv(OUT / "options_chain.csv", index=False)
 fig, axes = plt.subplots(1, 2, figsize=(9, 4))
@@ -154,6 +157,10 @@ erows = "".join(f"<tr><td>{b['method']}</td><td>{b['exceptions']}/{b['T']}</td>"
 crows = "".join(f"<tr><td>{k}</td><td>{v['carry_pct']:.2f}%</td><td>{v['rolldown_pct']:.2f}%</td>"
                 f"<td>{v['total_return_pct']:.2f}%</td><td>+{v['breakeven_parallel_rise_bp']:.0f} bp</td></tr>"
                 for k, v in fi["carry_rolldown_1y_static_curve"].items())
+orows = "".join(f"<tr><td>ATM {k}</td><td>{v['delta_now']:.4f}</td>"
+                f"<td>{v['charm_per_day']:+.5f}</td><td>{v['delta_exact_later']:.4f}</td>"
+                f"<td>{v['gamma_growth_pct_exact']:+.2f}%</td></tr>"
+                for k, v in opt["hedge_drift_atm_1d"].items())
 html = f"""<!DOCTYPE html><html><head><meta charset='utf-8'>
 <title>Market Risk Suite India — Dashboard</title>
 <style>body{{font-family:system-ui,sans-serif;margin:2rem;background:#0f1c28;color:#e8eef4}}
@@ -171,6 +178,8 @@ Full numbers: results.json. Educational, not investment advice.</p>
 <table><tr><th>Method</th><th>Exceptions</th><th>Z1 (severity)</th><th>Z2 (unconditional)</th></tr>{erows}</table>
 <h2>G-Sec carry + roll-down (1y, static observed curve; breakeven = parallel rise that wipes it out)</h2>
 <table><tr><th>Bond</th><th>Carry</th><th>Roll-down</th><th>Total</th><th>Breakeven</th></tr>{crows}</table>
+<h2>Options hedge drift overnight (charm/color, ATM scenario, spot/vol unchanged)</h2>
+<table><tr><th>Option</th><th>Delta now</th><th>Charm/day</th><th>Delta tomorrow (exact)</th><th>Gamma growth</th></tr>{orows}</table>
 <h2>Stress</h2><p>Covid crash window: {R['stress_evt']['covid_crash']}</p>
 <p>GPD tail (99%): {R['stress_evt']['gpd_tail_99']}</p>
 <p>Regimes: {R['stress_evt']['regimes']}</p>
