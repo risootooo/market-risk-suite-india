@@ -35,20 +35,20 @@ reproducible from the repo, and every model that fails is reported failing.</p>
 <p>NIFTY 70% + BANKNIFTY 30%, 2,916 trading days. The Gaussian answer is 2.52% — the gap is the fat tail, priced.</p></div>
 <div class="card"><div class="big">49 vs 26.7</div><h3>Gaussian exceptions</h3>
 <p>Rolling 250-day backtest, 2,666 out-of-sample days. Kupiec p&lt;0.001, Basel yellow. All three simple methods are rejected on real Indian data.</p></div>
-<div class="card"><div class="big">&#8377;6,968</div><h3>10Y DV01 per &#8377;1 crore</h3>
-<p>NSS curve fit to observed G-Sec yields (21–24 Dec 2026), RMSE 7.1 bp. Duration 7.01, convexity 62.9, key-rate DV01 that sums to parallel.</p></div>
+<div class="card"><div class="big">&#8377;6,946</div><h3>10Y DV01 per &#8377;1 crore</h3>
+<p>NSS curve fit to observed G-Sec yields (21–29 Dec 2026), RMSE 7.3 bp. Duration 7.00, convexity 62.9, key-rate DV01 that sums to parallel.</p></div>
 <div class="card"><div class="big">3.4e-11</div><h3>IV solver accuracy</h3>
 <p>Hybrid Newton–bisection with no-arbitrage bounds first. Impossible prices return NaN — never a fantasy implied vol.</p></div>
 <div class="card"><div class="big">−39.1%</div><h3>Covid stress window</h3>
 <p>19 Feb–23 Mar 2020 replayed on the book; worst day −15.23%. GPD tail ξ=0.29; regime VaR99 runs 1.90% calm to 4.11% stressed.</p></div>
-<div class="card"><div class="big">23 tests</div><h3>Enforced, not asserted</h3>
+<div class="card"><div class="big">30 tests</div><h3>Enforced, not asserted</h3>
 <p>Component ES sums to portfolio ES, Greeks match finite differences, parity holds to 2.7e-12 — each claim has a test that would catch it lying.</p></div>
 </div>
 <h2>Run it on your own portfolio</h2>
 <pre>python -m src.cli --csv prices.csv --weights 0.7,0.3 --book 1000000 --out report.html
 python run_all.py            # full suite: VaR/ES + G-Sec + Greeks + stress
 python replicas/run_replicas.py
-python -m pytest tests -q    # 23 tests</pre>
+python -m pytest tests -q    # 30 tests</pre>
 <p class="small">CSV format: first column dates, then one close-price column per asset.
 The CLI writes a self-contained HTML risk report — six VaR estimators, backtests,
 component ES, stress and tail — for any book you give it.</p>
@@ -77,7 +77,7 @@ document.getElementById('book').addEventListener('input',upd);upd();
 
 <h2>Honest limits</h2>
 <p class="small">Index closes are not tradable prices; costs, liquidity and intraday
-risk are ignored. The G-Sec curve mixes observation dates within 21–24 Dec 2026,
+risk are ignored. The G-Sec curve mixes observation dates within 21–29 Dec 2026,
 stated per point in the data file. Options scenarios use labelled inputs, not live
 quotes. Educational project — not investment advice, not a regulatory capital model.</p>
 <p class="small">Built by <a href="https://github.com/risootooo">risootooo</a> · MIT licensed ·

@@ -5,13 +5,13 @@ duration and duration+convexity approximations), DV01 hedge sizing.
 Curve points below are OBSERVED market yields, Dec 2026 (see data/gsec_curve.csv
 for instrument, date and source per point): 91-day T-bill auction cut-off
 23 Dec; 182/364-day T-bill and 6.20% GS 2029 yields 21 Dec; benchmark gilt
-closing yields 24 Dec (6.53% 2031, 7.21% 2036, 7.06% 2041, 7.63% 2056).
+closing yields 29 Dec (6.53% 2031, 7.21% 2036, 7.06% 2041, 7.63% 2056).
 Mixed observation dates within one week are stated, not hidden."""
 import numpy as np
 from scipy import optimize
 
 TENORS = np.array([0.25, 0.5, 1, 3, 5, 10, 15, 30], float)
-YIELDS = np.array([6.1077, 6.64, 6.73, 6.87, 7.1349, 7.2372, 7.4245, 7.7278]) / 100
+YIELDS = np.array([6.1077, 6.64, 6.73, 6.87, 7.1770, 7.2621, 7.4613, 7.7505]) / 100
 
 def nss(t, b0, b1, b2, b3, tau1, tau2):
     t = np.asarray(t, float)

@@ -83,7 +83,7 @@ for bp in (-200, -100, -50, 50, 100, 200):
                             "duration_convexity_approx": dc,
                             "duration_error": dur - exact, "dur_conv_error": dc - exact}
 R["replica2_gsec"] = {
-    "curve_source": "observed G-Sec/T-bill yields 21-24 Dec 2026, NSS fit",
+    "curve_source": "observed G-Sec/T-bill yields 21-29 Dec 2026, NSS fit",
     "fit_rmse_bp": rmse, "tenors_9": tenors9.tolist(),
     "par_yields_pct": (par * 100).tolist(),
     "validation_3y_6pct_at_5ytm": {"our_price": price_3y, "his_reported": 102.72,

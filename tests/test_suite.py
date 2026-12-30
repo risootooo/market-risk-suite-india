@@ -193,3 +193,15 @@ def test_hedge_drift_prediction_and_expiry_acceleration():
         O.hedge_drift(25000, 25000, 7/365, 0.065, 0.12, days=7); assert False
     except ValueError:
         pass
+
+def test_gsec_curve_csv_matches_code_and_has_provenance():
+    # Data/code drift guard: the yields the engine fits must be exactly the
+    # observed prints documented (instrument, date, source) in the CSV.
+    import csv
+    path = Path(__file__).parent.parent / "data" / "gsec_curve.csv"
+    rows = list(csv.DictReader(path.open()))
+    assert len(rows) == len(F.TENORS)
+    for row, tenor, y in zip(rows, F.TENORS, F.YIELDS):
+        assert float(row["tenor_years"]) == tenor
+        assert abs(float(row["yield_pct"]) / 100 - y) < 1e-12
+        assert row["instrument"] and row["observation_date"] and row["source"]

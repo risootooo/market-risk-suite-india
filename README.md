@@ -9,14 +9,14 @@ actually backtests against. Every headline number is reproducible from this
 repo, and every model that fails is reported failing.
 
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-29%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-30%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Data](https://img.shields.io/badge/data-real%20NSE%20%2B%20observed%20G--Sec-teal)
 
 | 📉 VaR / ES | 🏛️ G-Sec fixed income | 🎯 Options Greeks |
 |---|---|---|
 | 6 estimators incl. GARCH-FHS, FRTB ES97.5, Kupiec + Christoffersen backtests, Basel traffic light, component ES | NSS curve on observed yields, duration / convexity / DV01, key-rate DV01, exact-repricing shocks, hedge sizing | BSM + 1st/2nd-order Greeks, hybrid Newton–bisection IV, parity checks, delta-hedge simulation |
-| **Gaussian rejected: 49 exceptions vs 26.7 expected** | **10Y DV01 ₹6,968/bp per ₹1 crore** | **IV round-trip error 3.4e-11** |
+| **Gaussian rejected: 49 exceptions vs 26.7 expected** | **10Y DV01 ₹6,946/bp per ₹1 crore** | **IV round-trip error 3.4e-11** |
 
 Plus: **stress replay + EVT tail + regime split** (`src/stress_evt.py`),
 **faithful replicas** of three anonymized-resume project specs (`replicas/`),
@@ -26,7 +26,7 @@ a **dashboard**, and a **CLI that writes a risk report for any portfolio CSV**:
 python -m src.cli --csv prices.csv --weights 0.7,0.3 --book 1000000 --out report.html
 python run_all.py                 # full suite
 python replicas/run_replicas.py   # the three replicas
-python -m pytest tests -q         # 29 tests
+python -m pytest tests -q         # 30 tests
 ```
 
 ```mermaid
@@ -45,7 +45,7 @@ flowchart LR
 | Engine | Result |
 |---|---|
 | VaR/ES | **Real NSE data**: NIFTY 70% + BANKNIFTY 30%, 2,916 trading days (2015–2026), 17.4% annualised vol. 6 estimators; 99% VaR 2.52% (Gaussian) to 3.38% (GARCH-FHS) on a ₹10 lakh book (₹25,153–₹33,781). Rolling 250-day backtests over 2,666 out-of-sample days **reject all three simple methods** (Historical 39 exceptions vs 26.7 expected, Kupiec p=0.025; Gaussian 49, p<0.001) and land in the Basel **yellow** zone (6–9 exceptions in last 250) — fat tails and volatility clustering, measured on Indian data |
-| Fixed income | Nelson–Siegel–Svensson fit to **observed G-Sec/T-bill yields, 21–24 Dec 2026** (10Y benchmark 7.21% 2036 closing at 7.2372%; source per point in `data/gsec_curve.csv`), fit **RMSE 7.1 bp**; 10Y bond modified duration **7.01**, convexity **62.9**, DV01 **₹6,968/bp per ₹1 crore face**; key-rate DV01 sums to parallel DV01 (0.0696 vs 0.0697 per 100) |
+| Fixed income | Nelson–Siegel–Svensson fit to **observed G-Sec/T-bill yields, 21–29 Dec 2026** (10Y benchmark 7.21% 2036 closing at 7.2621% on 29 Dec; source per point in `data/gsec_curve.csv`), fit **RMSE 7.3 bp**; 10Y bond modified duration **7.00**, convexity **62.9**, DV01 **₹6,946/bp per ₹1 crore face**; key-rate DV01 sums to parallel DV01 (0.0693 vs 0.0695 per 100) |
 | Options | BSM + 1st/2nd-order Greeks (delta, gamma, vega, theta, rho, vanna, vomma, charm, color); hybrid Newton–bisection IV solver, max round-trip error **3.4e-11**; max put–call parity residual **2.7e-12** across a 15-option chain (7/30/90d × 90–110% strikes) |
 
 Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
@@ -81,10 +81,10 @@ Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
 - DV01 hedge sizing (₹1 crore 10Y → ₹1.70 crore face 5Y), with the residual
   key-rate profile stated.
 - **Carry + roll-down + breakeven (1y, static observed curve):** 10Y carry
-  **7.25%** + roll-down **0.26%** = **7.51%** total if the curve is unchanged
+  **7.27%** + roll-down **0.27%** = **7.54%** total if the curve is unchanged
   (coupons at face value, no reinvestment); a parallel rise of **+121 bp**
   at the horizon wipes it out. The cushion shrinks with duration — 5Y
-  breakeven **+220 bp**, 30Y only **+69 bp** — same carry, far less room
+  breakeven **+222 bp**, 30Y only **+69 bp** — same carry, far less room
   for yields to rise.
 
 ### 3. `src/options_greeks.py` — Greeks, IV, hedging
@@ -113,10 +113,9 @@ Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
   costs/liquidity. The companion engine is
   [var-risk-engine](https://github.com/risootooo/var-risk-engine)
   (4,988 trading days, 13 estimators, GARCH-FHS Basel green on a global book).
-- G-Sec curve points are **observed yields from 21–24 Dec 2026** with mixed
-  observation dates within that week (T-bill auctions 21/23 Dec, gilt closes
-  24 Dec) — stated per point in `data/gsec_curve.csv`, not hidden. NSS
-  smoothing leaves a 7.1 bp RMSE; residuals are in `results/results.json`.
+- G-Sec curve points are **observed yields from 21–29 Dec 2026** with mixed
+  observation dates (T-bill auctions 21/23 Dec, gilt closes 29 Dec) — stated per point in `data/gsec_curve.csv`, not hidden. NSS
+  smoothing leaves a 7.3 bp RMSE; residuals are in `results/results.json`.
 - Option spot (25,000) is a **scenario input**, not a market quote. The
   real-chain companion is [greeks-lab](https://github.com/risootooo/greeks-lab)
   (actual NSE bhavcopy, IV smile, dealer GEX, parity diagnostics).
@@ -127,7 +126,7 @@ Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
 ```bash
 pip install numpy pandas scipy matplotlib pytest
 python run_all.py            # writes results/ (json, csv, charts)
-python -m pytest tests -q    # 29 tests
+python -m pytest tests -q    # 30 tests
 ```
 
 Tests enforce: ES ≥ VaR for every method, FRTB ES97.5 ≈ VaR99 under normality,
@@ -135,8 +134,9 @@ Kupiec rejecting a bad model, Christoffersen detecting clustered exceptions,
 component ES summing to portfolio ES, carry+roll-down decomposition and breakeven repricing to zero, Acerbi–Székely Z1/Z2 = 0 on a perfect ES forecast and +1 when ES is halved, NSS fit tightness, duration+convexity
 beating duration-only at +200 bp, key-rate DV01 summing to parallel DV01,
 put–call parity, IV round-trips and no-arb bounds, Greeks vs finite
-differences, charm/color vs finite differences (call and put, q≠0) and
-hedge-drift prediction vs exact next-day Greeks, gamma sharpening near
+differences, charm/color vs finite differences (call and put, q≠0),
+hedge-drift prediction vs exact next-day Greeks, G-Sec CSV yields matching
+the fitted code yields with date/source per point, gamma sharpening near
 expiry, and delta-hedge P&L ≈ 0 when realised vol equals implied.
 
 ## Advanced (`src/advanced.py`) + virtual certificate

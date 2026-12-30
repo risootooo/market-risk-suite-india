@@ -5,7 +5,7 @@ table{border-collapse:collapse;margin:1rem 0}td,th{border:1px solid #33526e;padd
 h1,h2{color:#9fc7e8}</style></head><body>
 <h1>Market Risk Suite — India</h1>
 <p>Real NSE book (NIFTY 70% + BANKNIFTY 30%, 2916 days) ·
-G-Sec curve observed 21-24 Dec 2026 · Options scenario engine.
+G-Sec curve observed 21-29 Dec 2026 · Options scenario engine.
 Full numbers: results.json. Educational, not investment advice.</p>
 <h2>VaR 99% / FRTB ES 97.5% (Rs 10 lakh book)</h2>
 <table><tr><th>Method</th><th>VaR99</th><th>ES97.5</th><th>VaR99 Rs</th></tr><tr><td>historical</td><td>2.83%</td><td>3.39%</td><td>Rs 28,317</td></tr><tr><td>parametric_normal</td><td>2.52%</td><td>2.53%</td><td>Rs 25,153</td></tr><tr><td>parametric_student_t</td><td>2.82%</td><td>3.07%</td><td>Rs 28,203</td></tr><tr><td>ewma_0.94</td><td>2.56%</td><td>2.57%</td><td>Rs 25,611</td></tr><tr><td>monte_carlo_t5</td><td>2.79%</td><td>2.92%</td><td>Rs 27,856</td></tr><tr><td>garch_fhs</td><td>3.38%</td><td>3.54%</td><td>Rs 33,781</td></tr></table>
@@ -14,7 +14,7 @@ Full numbers: results.json. Educational, not investment advice.</p>
 <h2>ES backtests (Acerbi-Szekely, rolling 250d, 97.5% FRTB; 0 = correct, &gt;0 = ES too low)</h2>
 <table><tr><th>Method</th><th>Exceptions</th><th>Z1 (severity)</th><th>Z2 (unconditional)</th></tr><tr><td>historical</td><td>86/2666</td><td>0.076</td><td>0.388</td></tr><tr><td>parametric</td><td>85/2666</td><td>0.250</td><td>0.594</td></tr><tr><td>ewma</td><td>95/2666</td><td>0.128</td><td>0.607</td></tr></table>
 <h2>G-Sec carry + roll-down (1y, static observed curve; breakeven = parallel rise that wipes it out)</h2>
-<table><tr><th>Bond</th><th>Carry</th><th>Roll-down</th><th>Total</th><th>Breakeven</th></tr><tr><td>5Y_6.53_2031</td><td>6.67%</td><td>0.67%</td><td>7.34%</td><td>+220 bp</td></tr><tr><td>10Y_7.21_2036</td><td>7.25%</td><td>0.26%</td><td>7.51%</td><td>+121 bp</td></tr><tr><td>30Y_7.63_2056</td><td>7.49%</td><td>0.01%</td><td>7.50%</td><td>+69 bp</td></tr></table>
+<table><tr><th>Bond</th><th>Carry</th><th>Roll-down</th><th>Total</th><th>Breakeven</th></tr><tr><td>5Y_6.53_2031</td><td>6.68%</td><td>0.72%</td><td>7.40%</td><td>+222 bp</td></tr><tr><td>10Y_7.21_2036</td><td>7.27%</td><td>0.27%</td><td>7.54%</td><td>+121 bp</td></tr><tr><td>30Y_7.63_2056</td><td>7.51%</td><td>0.01%</td><td>7.53%</td><td>+69 bp</td></tr></table>
 <h2>Options hedge drift overnight (charm/color, ATM scenario, spot/vol unchanged)</h2>
 <table><tr><th>Option</th><th>Delta now</th><th>Charm/day</th><th>Delta tomorrow (exact)</th><th>Gamma growth</th></tr><tr><td>ATM 7d</td><td>0.5332</td><td>-0.00237</td><td>0.5307</td><td>+8.07%</td></tr><tr><td>ATM 30d</td><td>0.5685</td><td>-0.00113</td><td>0.5673</td><td>+1.76%</td></tr><tr><td>ATM 90d</td><td>0.6174</td><td>-0.00063</td><td>0.6168</td><td>+0.61%</td></tr></table>
 <h2>Stress</h2><p>Covid crash window: {'window': '2020-02-19..2020-03-23', 'n_days': 22, 'cumulative_return_pct': -39.09011374902421, 'worst_day_pct': -15.226529748921777, 'worst_day': '2020-03-23'}</p>

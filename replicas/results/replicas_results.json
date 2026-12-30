@@ -24,9 +24,9 @@
       },
       "parametric_normal": {
         "var99_1d_pct": 2.638325636174436,
-        "es99_1d_pct": 3.022219581240873,
+        "es99_1d_pct": 3.0222195812408734,
         "var99_10d_sqrt10_inr": 83431.18219523945,
-        "es99_10d_sqrt10_inr": 95570.97465881448
+        "es99_10d_sqrt10_inr": 95570.97465881449
       },
       "monte_carlo_gaussian": {
         "var99_1d_pct": 2.6423570495560202,
@@ -43,7 +43,7 @@
     },
     "historical_10d_overlapping": {
       "var99_inr": 97143.42816227682,
-      "es99_inr": 106155.35159698981,
+      "es99_inr": 106155.35159698983,
       "n_windows": 1223
     },
     "backtests_1d_rolling250": [
@@ -62,8 +62,8 @@
         "T": 982,
         "exceptions": 20,
         "expected": 9.8,
-        "kupiec_p": 0.004190382859354802,
-        "christoffersen_p": 0.06343113592472793,
+        "kupiec_p": 0.004190382859354691,
+        "christoffersen_p": 0.06343113592472904,
         "last250_exceptions": 8,
         "basel_zone": "yellow"
       },
@@ -73,7 +73,7 @@
         "exceptions": 22,
         "expected": 9.8,
         "kupiec_p": 0.0007815361543520583,
-        "christoffersen_p": 0.3150290460977767,
+        "christoffersen_p": 0.31502904609776305,
         "last250_exceptions": 9,
         "basel_zone": "yellow"
       }
@@ -90,8 +90,8 @@
     }
   },
   "replica2_gsec": {
-    "curve_source": "observed G-Sec/T-bill yields 21-24 Dec 2026, NSS fit",
-    "fit_rmse_bp": 7.1409521037905375,
+    "curve_source": "observed G-Sec/T-bill yields 21-29 Dec 2026, NSS fit",
+    "fit_rmse_bp": 7.286861866790548,
     "tenors_9": [
       1.0,
       2.0,
@@ -104,15 +104,15 @@
       30.0
     ],
     "par_yields_pct": [
-      6.770246044385432,
-      6.78830458864114,
-      6.856727850329518,
-      7.050847330252854,
-      7.209683342891228,
-      7.360226597386794,
-      7.487110145580947,
-      7.5513124618056775,
-      7.615549797128274
+      6.754045674148014,
+      6.780544560838322,
+      6.869117378518273,
+      7.08604914067692,
+      7.248904826807752,
+      7.395929420921584,
+      7.5168054033495215,
+      7.5776455607907796,
+      7.638498866914116
     ],
     "validation_3y_6pct_at_5ytm": {
       "our_price": 102.75406268078997,
@@ -121,69 +121,69 @@
     },
     "bonds": {
       "5Y": {
-        "price": 97.9355090816888,
-        "macaulay": 4.334946244177255,
-        "modified": 4.187812962538607,
-        "convexity": 21.161942411456383,
-        "dv01_per100": 0.041013559442511394
+        "price": 97.80410152132403,
+        "macaulay": 4.334095555857693,
+        "modified": 4.186343443173091,
+        "convexity": 21.14952173920996,
+        "dv01_per100": 0.04094415591192302
       },
       "10Y": {
-        "price": 99.45625361955412,
-        "macaulay": 7.261515515285636,
-        "modified": 7.00624370435682,
-        "convexity": 62.94453224563795,
-        "dv01_per100": 0.06968147507809164
+        "price": 99.21915694486597,
+        "macaulay": 7.256908573966317,
+        "modified": 7.000652463725885,
+        "convexity": 62.870001432140135,
+        "dv01_per100": 0.06945988355148813
       },
       "30Y": {
-        "price": 101.8701406150832,
-        "macaulay": 12.121212545035931,
-        "modified": 11.684740635754462,
-        "convexity": 225.55148038628832,
-        "dv01_per100": 0.11903261716150837
+        "price": 101.54946183168612,
+        "macaulay": 12.100819915295514,
+        "modified": 11.663582309323347,
+        "convexity": 224.94507419876365,
+        "dv01_per100": 0.11844305065413607
       }
     },
     "shocks_10y_6_parallel": {
       "-200bp": {
-        "exact": 15.276285737883612,
-        "duration_approx": 13.936295015618326,
-        "duration_convexity_approx": 15.1883404882156,
-        "duration_error": -1.339990722265286,
-        "dur_conv_error": -0.08794524966801198
+        "exact": 15.227166023637949,
+        "duration_approx": 13.891976710297625,
+        "duration_convexity_approx": 15.139558418141517,
+        "duration_error": -1.335189313340324,
+        "dur_conv_error": -0.08760760549643187
       },
       "-100bp": {
-        "exact": 7.291853269065442,
-        "duration_approx": 6.968147507809163,
-        "duration_convexity_approx": 7.281158875958481,
-        "duration_error": -0.3237057612562788,
-        "dur_conv_error": -0.010694393106960298
+        "exact": 7.268537181612729,
+        "duration_approx": 6.945988355148812,
+        "duration_convexity_approx": 7.2578837821097855,
+        "duration_error": -0.32254882646391625,
+        "dur_conv_error": -0.010653399502943195
       },
       "-50bp": {
-        "exact": 3.56364500977341,
-        "duration_approx": 3.4840737539045814,
-        "duration_convexity_approx": 3.562326595941911,
-        "duration_error": -0.0795712558688284,
-        "dur_conv_error": -0.001318413831498777
+        "exact": 3.5522813983063912,
+        "duration_approx": 3.472994177574406,
+        "duration_convexity_approx": 3.5509680343146495,
+        "duration_error": -0.07928722073198502,
+        "dur_conv_error": -0.0013133639917417561
       },
       "+50bp": {
-        "exact": -3.4071045593905893,
-        "duration_approx": -3.4840737539045814,
-        "duration_convexity_approx": -3.4058209118672518,
-        "duration_error": -0.07696919451399209,
-        "dur_conv_error": 0.0012836475233375388
+        "exact": -3.396299059192728,
+        "duration_approx": -3.472994177574406,
+        "duration_convexity_approx": -3.395020320834163,
+        "duration_error": -0.0766951183816782,
+        "dur_conv_error": 0.001278738358565068
       },
       "+100bp": {
-        "exact": -6.665273913656236,
-        "duration_approx": -6.968147507809163,
-        "duration_convexity_approx": -6.655136139659844,
-        "duration_error": -0.3028735941529268,
-        "dur_conv_error": 0.010137773996391708
+        "exact": -6.644191959845529,
+        "duration_approx": -6.945988355148812,
+        "duration_convexity_approx": -6.634092928187839,
+        "duration_error": -0.30179639530328384,
+        "dur_conv_error": 0.010099031657689217
       },
       "+200bp": {
-        "exact": -12.763276270654558,
-        "duration_approx": -13.936295015618326,
-        "duration_convexity_approx": -12.684249543021052,
-        "duration_error": -1.173018744963768,
-        "dur_conv_error": 0.07902672763350616
+        "exact": -12.723120157521038,
+        "duration_approx": -13.891976710297625,
+        "duration_convexity_approx": -12.644395002453733,
+        "duration_error": -1.168856552776587,
+        "dur_conv_error": 0.07872515506730515
       }
     },
     "his_reported": {
@@ -230,8 +230,8 @@
         {
           "strike": 1170.0,
           "call_price": 121.603233798862,
-          "iv_recovered": 0.18000000000002903,
-          "iv_error": 2.9032332093947844e-14,
+          "iv_recovered": 0.1800000000000234,
+          "iv_error": 2.3397950243975174e-14,
           "iters": 7,
           "method": "newton"
         },
@@ -269,9 +269,9 @@
         },
         {
           "strike": 1360.0,
-          "call_price": 5.664071157297599,
-          "iv_recovered": 0.18000000000000133,
-          "iv_error": 1.3322676295501878e-15,
+          "call_price": 5.6640711572975135,
+          "iv_recovered": 0.1799999999999999,
+          "iv_error": 8.326672684688674e-17,
           "iters": 6,
           "method": "newton"
         },
@@ -306,14 +306,16 @@
       "T": 0.0027,
       "band_pct": 10,
       "atm_greeks": {
-        "price": 66.77619072611196,
+        "price": 66.77619072611378,
         "delta": 0.5124703073341789,
         "gamma": 0.002467002223179401,
         "vega_per_volpt": 5.370872739140349,
         "theta_per_day": -35.053156805672884,
         "rho_per_ratept": 0.35686916879208314,
         "vanna": -0.08316585426656976,
-        "vomma_per_volpt": 0.03502111137511085
+        "vomma_per_volpt": 0.03502111137511085,
+        "charm_per_day": -0.00632483257550714,
+        "color_per_day": 0.0012528734092617216
       },
       "gamma_atm": 0.002467002223179401,
       "theta_atm_per_day": -35.053156805672884

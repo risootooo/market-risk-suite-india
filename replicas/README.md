@@ -22,9 +22,9 @@ rejected), EWMA 22 (p<0.001, rejected); Basel yellow. His: Historical 12
 stronger rejection on our book: normality understates the Indian tail.
 
 ## Replica 2 — G-Sec par curve, 9 tenors
-Observed G-Sec/T-bill yields 21–24 Dec 2026 (source per point in
-`../data/gsec_curve.csv`), NSS fit RMSE 7.1 bp. Par yields 1Y–30Y:
-6.77, 6.79, 6.86, 7.05, 7.21, 7.36, 7.49, 7.55, 7.62%.
+Observed G-Sec/T-bill yields 21–29 Dec 2026 (source per point in
+`../data/gsec_curve.csv`), NSS fit RMSE 7.3 bp. Par yields 1Y–30Y:
+6.75, 6.78, 6.87, 7.09, 7.25, 7.40, 7.52, 7.58, 7.64%.
 Validation bond (3Y, 6% coupon, 5% YTM, semiannual): **Rs 102.754** vs his
 reported Rs 102.72 — 3.4 paise apart, a compounding/day-count convention
 difference, stated not hidden. 10Y duration/convexity/DV01 and 6 parallel

@@ -1,5 +1,5 @@
 """Run all three engines, write results/results.json + CSVs + charts.
-G-Sec curve = observed yields 21-24 Dec 2026. VaR demo data is seeded
+G-Sec curve = observed yields 21-29 Dec 2026. VaR demo data is seeded
 synthetic until real prices are loaded; option spot is a scenario input."""
 import json, sys
 from pathlib import Path
@@ -56,7 +56,7 @@ fig.tight_layout(); fig.savefig(OUT / "chart_var_es.png", dpi=150); plt.close(fi
 # ---- 2. Fixed income (illustrative G-Sec curve) ----
 params, fitted, rmse = F.fit_nss()
 bonds = {"5Y_6.53_2031": (5, 0.0653), "10Y_7.21_2036": (10, 0.0721), "30Y_7.63_2056": (30, 0.0763)}
-fi = {"curve": "OBSERVED G-Sec/T-bill yields 21-24 Dec 2026 (data/gsec_curve.csv, source per point)",
+fi = {"curve": "OBSERVED G-Sec/T-bill yields 21-29 Dec 2026 (data/gsec_curve.csv, source per point)",
       "nss_params": params.tolist(), "fit_rmse_bp": rmse,
       "tenors": F.TENORS.tolist(), "input_yields_pct": (F.YIELDS*100).tolist(),
       "fitted_yields_pct": (fitted*100).tolist(), "bonds": {}, "shocks_10y": {}}
@@ -86,7 +86,7 @@ R["fixed_income"] = fi
 pd.DataFrame(fi["bonds"]).T.drop(columns=["key_rate_dv01"]).to_csv(OUT / "fixed_income_bonds.csv")
 fig, ax = plt.subplots(figsize=(8, 4))
 tt = np.linspace(0.25, 30, 200)
-ax.plot(tt, F.nss(tt, *params)*100, label="NSS fit"); ax.scatter(F.TENORS, F.YIELDS*100, color="crimson", label="Observed yields 21-24 Dec 2026")
+ax.plot(tt, F.nss(tt, *params)*100, label="NSS fit"); ax.scatter(F.TENORS, F.YIELDS*100, color="crimson", label="Observed yields 21-29 Dec 2026")
 ax.set_xlabel("Tenor (years)"); ax.set_ylabel("Yield %"); ax.set_title(f"India G-Sec curve (observed Dec 2026), NSS fit RMSE {rmse:.2f} bp"); ax.legend()
 fig.tight_layout(); fig.savefig(OUT / "chart_yield_curve.png", dpi=150); plt.close(fig)
 
@@ -168,7 +168,7 @@ table{{border-collapse:collapse;margin:1rem 0}}td,th{{border:1px solid #33526e;p
 h1,h2{{color:#9fc7e8}}</style></head><body>
 <h1>Market Risk Suite — India</h1>
 <p>Real NSE book (NIFTY 70% + BANKNIFTY 30%, {R['var_es']['n_days']} days) ·
-G-Sec curve observed 21-24 Dec 2026 · Options scenario engine.
+G-Sec curve observed 21-29 Dec 2026 · Options scenario engine.
 Full numbers: results.json. Educational, not investment advice.</p>
 <h2>VaR 99% / FRTB ES 97.5% (Rs 10 lakh book)</h2>
 <table><tr><th>Method</th><th>VaR99</th><th>ES97.5</th><th>VaR99 Rs</th></tr>{rows}</table>
