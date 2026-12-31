@@ -132,8 +132,11 @@ R["stress_evt"] = {
     "covid_crash": SE.window_loss(port, dates, "2020-02-19", "2020-03-23"),
     "gpd_tail_99": SE.gpd_tail_var_es(port, 0.99),
     "gpd_tail_995": SE.gpd_tail_var_es(port, 0.995),
+    "evt_threshold_stability": SE.evt_threshold_stability(port),
     "regimes": SE.regime_split(port)}
 pd.DataFrame(R["stress_evt"]["worst_10_days"]).to_csv(OUT / "worst_days.csv", index=False)
+pd.DataFrame(R["stress_evt"]["evt_threshold_stability"]["rows"]).to_csv(
+    OUT / "evt_threshold_stability.csv", index=False)
 
 # ---- 4b. Advanced: Cornish-Fisher, liquidity, incremental/marginal, multi-day ----
 cf_var, cf_es, cf_diag = ADV.cornish_fisher_var_es(port, 0.99)
@@ -182,6 +185,7 @@ Full numbers: results.json. Educational, not investment advice.</p>
 <table><tr><th>Option</th><th>Delta now</th><th>Charm/day</th><th>Delta tomorrow (exact)</th><th>Gamma growth</th></tr>{orows}</table>
 <h2>Stress</h2><p>Covid crash window: {R['stress_evt']['covid_crash']}</p>
 <p>GPD tail (99%): {R['stress_evt']['gpd_tail_99']}</p>
+<p>EVT threshold stability (q=0.90-0.99): VaR99 {R['stress_evt']['evt_threshold_stability']['var99_min_pct']:.2f}-{R['stress_evt']['evt_threshold_stability']['var99_max_pct']:.2f}% (range {R['stress_evt']['evt_threshold_stability']['var99_range_pp']:.2f}pp), xi {R['stress_evt']['evt_threshold_stability']['xi_min']:.2f}-{R['stress_evt']['evt_threshold_stability']['xi_max']:.2f} — full table in evt_threshold_stability.csv</p>
 <p>Regimes: {R['stress_evt']['regimes']}</p>
 </body></html>"""
 (OUT / "dashboard.html").write_text(html)

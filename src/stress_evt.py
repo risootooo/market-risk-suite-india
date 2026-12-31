@@ -39,6 +39,31 @@ def gpd_tail_var_es(returns, alpha=0.99, threshold_q=0.95):
             "xi": float(xi), "beta_pct": float(beta * 100),
             "var_pct": float(var * 100), "es_pct": float(es * 100)}
 
+def evt_threshold_stability(returns,
+                            thresholds=(0.90, 0.925, 0.95, 0.96, 0.97, 0.98, 0.99)):
+    """Threshold-choice diagnostic for the POT/GPD tail: refit at several
+    threshold quantiles and report how much the answer moves. A GPD tail
+    that only works at one threshold is curve-fitting, not measurement.
+    Under a true GPD tail xi and the modified scale beta* = beta - xi*u
+    are threshold-invariant; drift in either (usually as exceedances thin
+    out at high thresholds) is reported, not hidden."""
+    rows = []
+    for q in thresholds:
+        a = gpd_tail_var_es(returns, 0.99, threshold_q=q)
+        b = gpd_tail_var_es(returns, 0.995, threshold_q=q)
+        rows.append({"threshold_q": float(q),
+                     "threshold_pct": a["threshold_pct"],
+                     "n_excess": a["n_excess"], "xi": a["xi"],
+                     "beta_pct": a["beta_pct"],
+                     "beta_star_pct": a["beta_pct"] - a["xi"] * a["threshold_pct"],
+                     "var99_pct": a["var_pct"], "es99_pct": a["es_pct"],
+                     "var995_pct": b["var_pct"]})
+    var99 = [r["var99_pct"] for r in rows]; xi = [r["xi"] for r in rows]
+    return {"rows": rows,
+            "var99_min_pct": min(var99), "var99_max_pct": max(var99),
+            "var99_range_pp": max(var99) - min(var99),
+            "xi_min": min(xi), "xi_max": max(xi)}
+
 def regime_split(returns, window=60):
     """Split days by trailing realised-vol tercile; report next-day loss
     tail in each regime — VaR models that ignore regime fail here."""

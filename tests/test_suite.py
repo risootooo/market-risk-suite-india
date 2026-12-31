@@ -91,6 +91,23 @@ def test_gpd_tail_fat_and_es_ge_var():
     out = S.gpd_tail_var_es(V.demo_portfolio(2000) @ np.full(7, 1/7), 0.99)
     assert out["es_pct"] >= out["var_pct"] > 0 and out["n_excess"] > 50
 
+def test_evt_threshold_stability_identities():
+    out = S.evt_threshold_stability(V.demo_portfolio(2000) @ np.full(7, 1/7))
+    rows = out["rows"]
+    assert [r["threshold_q"] for r in rows] == sorted(r["threshold_q"] for r in rows)
+    assert all(rows[i]["n_excess"] > rows[i + 1]["n_excess"]
+               for i in range(len(rows) - 1))          # exceedances thin out
+    assert all(r["es99_pct"] >= r["var99_pct"] > 0 for r in rows)
+    # exact identity: at threshold_q == alpha, POT VaR collapses to u itself
+    top = rows[-1]
+    assert top["threshold_q"] == 0.99
+    assert abs(top["var99_pct"] - top["threshold_pct"]) < 1e-9
+    # modified scale beta* = beta - xi*u, and summary range is honest
+    assert all(abs(r["beta_star_pct"] - (r["beta_pct"] - r["xi"] * r["threshold_pct"]))
+               < 1e-12 for r in rows)
+    assert abs(out["var99_range_pp"]
+               - (out["var99_max_pct"] - out["var99_min_pct"])) < 1e-12
+
 def test_regime_stressed_var_above_calm():
     out = S.regime_split(V.demo_portfolio(2000) @ np.full(7, 1/7))
     assert out["stressed"]["var99_pct"] > out["calm"]["var99_pct"]

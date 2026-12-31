@@ -9,7 +9,7 @@ actually backtests against. Every headline number is reproducible from this
 repo, and every model that fails is reported failing.
 
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-30%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-31%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Data](https://img.shields.io/badge/data-real%20NSE%20%2B%20observed%20G--Sec-teal)
 
@@ -26,7 +26,7 @@ a **dashboard**, and a **CLI that writes a risk report for any portfolio CSV**:
 python -m src.cli --csv prices.csv --weights 0.7,0.3 --book 1000000 --out report.html
 python run_all.py                 # full suite
 python replicas/run_replicas.py   # the three replicas
-python -m pytest tests -q         # 30 tests
+python -m pytest tests -q         # 31 tests
 ```
 
 ```mermaid
@@ -126,7 +126,7 @@ Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
 ```bash
 pip install numpy pandas scipy matplotlib pytest
 python run_all.py            # writes results/ (json, csv, charts)
-python -m pytest tests -q    # 30 tests
+python -m pytest tests -q    # 31 tests
 ```
 
 Tests enforce: ES ≥ VaR for every method, FRTB ES97.5 ≈ VaR99 under normality,
@@ -135,7 +135,7 @@ component ES summing to portfolio ES, carry+roll-down decomposition and breakeve
 beating duration-only at +200 bp, key-rate DV01 summing to parallel DV01,
 put–call parity, IV round-trips and no-arb bounds, Greeks vs finite
 differences, charm/color vs finite differences (call and put, q≠0),
-hedge-drift prediction vs exact next-day Greeks, G-Sec CSV yields matching
+hedge-drift prediction vs exact next-day Greeks, EVT threshold-stability identities (VaR99 = threshold at q=0.99, beta* = beta - xi*u), G-Sec CSV yields matching
 the fitted code yields with date/source per point, gamma sharpening near
 expiry, and delta-hedge P&L ≈ 0 when realised vol equals implied.
 
@@ -153,8 +153,13 @@ not an accredited qualification — stated on its face).
 ## Stress, EVT tail, regimes (`src/stress_evt.py`)
 On the real NSE book: worst day **-15.23% (23 Mar 2020)**; Covid crash window
 19 Feb-23 Mar 2020 cumulative **-39.1%**; peaks-over-threshold GPD tail
-xi=0.29 (fat tail), 99% VaR 3.07% / ES 4.75%, 99.5% VaR 3.99% / ES 6.04%;
-regime split VaR99 calm 1.90% vs stressed 4.11% — a single unconditional VaR
+xi=0.29 (fat tail), 99% VaR 3.07% / ES 4.75%, 99.5% VaR 3.99% / ES 6.04%.
+**Threshold-stability diagnostic:** refitting the GPD at threshold quantiles
+0.90-0.99 (`results/evt_threshold_stability.csv`), VaR99 moves only
+**2.83-3.09%** (0.26pp range) — the headline is not an artefact of the
+arbitrary 95% threshold — but xi drifts **0.27 to 0.57** as exceedances thin
+from 292 to 59, so ES99 (4.69-5.21%) is honestly less pinned down than VaR.
+Regime split VaR99 calm 1.90% vs stressed 4.11% — a single unconditional VaR
 number hides a 2.2x regime gap. `results/dashboard.html` summarises the run.
 
 ## Replicas (`replicas/`)
