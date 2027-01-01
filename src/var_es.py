@@ -1,4 +1,5 @@
-"""VaR / Expected Shortfall engine: HS, parametric (Normal & Student-t), EWMA,
+"""VaR / Expected Shortfall engine: HS (plain, age- and volatility-weighted),
+parametric (Normal & Student-t), EWMA,
 Monte Carlo, GARCH(1,1) filtered historical simulation, Kupiec + Christoffersen
 backtests, Basel traffic light, FRTB 97.5% ES, component ES.
 Losses are positive numbers. Returns are decimals."""
@@ -13,6 +14,57 @@ def var_es_from_losses(losses, alpha=0.99):
 
 def historical(returns, alpha=0.99):
     return var_es_from_losses(-np.asarray(returns, float), alpha)
+
+def weighted_var_es(losses, weights, alpha=0.99):
+    """Weighted empirical VaR/ES. ES averages the worst (1-alpha) of weighted
+    mass, splitting the atom at VaR, so ES >= VaR by construction."""
+    L = np.asarray(losses, float); w = np.asarray(weights, float)
+    if len(L) == 0 or len(L) != len(w) or np.any(w < 0) or w.sum() <= 0:
+        raise ValueError("losses/weights must be non-empty, equal length, weights >= 0")
+    if not 0 < alpha < 1:
+        raise ValueError("alpha must be in (0, 1)")
+    order = np.argsort(L); L, w = L[order], w[order] / w.sum()
+    cw = np.cumsum(w); i = int(np.searchsorted(cw, alpha))
+    i = min(i, len(L) - 1)
+    es = ((cw[i] - alpha) * L[i] + float(np.sum(w[i + 1:] * L[i + 1:]))) / (1 - alpha)
+    return float(L[i]), float(es)
+
+def age_weights(n, lam=0.99):
+    """Boudoukh-Richardson-Whitelaw (1998) exponential age weights, oldest
+    first: w_i proportional to lam^(age), normalised to sum to 1."""
+    if n <= 0 or not 0 < lam <= 1:
+        raise ValueError("n must be positive and lam in (0, 1]")
+    ages = np.arange(n - 1, -1, -1, dtype=float)
+    w = lam ** ages
+    return w / w.sum()
+
+def effective_sample_size(weights):
+    """ESS = 1 / sum(w_i^2): how many equally-weighted days the weighting
+    scheme is effectively using. The honest cost of down-weighting history."""
+    w = np.asarray(weights, float); w = w / w.sum()
+    return float(1.0 / np.sum(w ** 2))
+
+def age_weighted_var_es(returns, alpha=0.99, lam=0.99):
+    """Age-weighted HS: recent days count more, so the estimate reacts to
+    regime change without discarding the tail history outright. lam -> 1
+    recovers plain historical simulation."""
+    r = np.asarray(returns, float)
+    return weighted_var_es(-r, age_weights(len(r), lam), alpha)
+
+def volatility_weighted_var_es(returns, alpha=0.99, lam=0.94):
+    """Hull-White (1998) volatility-weighted HS: each past return is rescaled
+    by sigma_now / sigma_then (EWMA vols, sigma_then forecast from data
+    before that day), so calm-period history is inflated to today's vol
+    regime and stressed history deflated, keeping the empirical shape."""
+    r = np.asarray(returns, float)
+    if len(r) < 2:
+        raise ValueError("need at least 2 returns")
+    v = np.empty(len(r)); v[0] = r.var()
+    for t in range(1, len(r)):
+        v[t] = lam * v[t - 1] + (1 - lam) * r[t - 1] ** 2
+    v_next = lam * v[-1] + (1 - lam) * r[-1] ** 2
+    scaled = r * np.sqrt(v_next / v)
+    return historical(scaled, alpha)
 
 def parametric(returns, alpha=0.99, dist="normal"):
     r = np.asarray(returns, float); mu, sd = r.mean(), r.std(ddof=1)
@@ -103,6 +155,8 @@ def rolling_backtest(returns, window=250, alpha=0.99, method="historical"):
         if method == "historical": var, _ = historical(hist, alpha)
         elif method == "parametric": var, _ = parametric(hist, alpha)
         elif method == "ewma": var, _ = ewma_var_es(hist, alpha)
+        elif method == "age_weighted": var, _ = age_weighted_var_es(hist, alpha)
+        elif method == "vol_weighted": var, _ = volatility_weighted_var_es(hist, alpha)
         else: raise ValueError(method)
         exc.append(1 if -r[t] > var else 0)
     exc = np.array(exc); T = len(exc); n = int(exc.sum())
@@ -140,6 +194,8 @@ def rolling_es_backtest(returns, window=250, alpha=0.975, method="historical"):
         if method == "historical": var, es = historical(hist, alpha)
         elif method == "parametric": var, es = parametric(hist, alpha)
         elif method == "ewma": var, es = ewma_var_es(hist, alpha)
+        elif method == "age_weighted": var, es = age_weighted_var_es(hist, alpha)
+        elif method == "vol_weighted": var, es = volatility_weighted_var_es(hist, alpha)
         else: raise ValueError(method)
         losses.append(-r[t]); vfs.append(var); efs.append(es)
     return {"method": method, **acerbi_szekely(losses, vfs, efs, alpha)}

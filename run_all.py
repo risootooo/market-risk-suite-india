@@ -26,7 +26,9 @@ for name, fn in [("historical", lambda a: V.historical(port, a)),
                  ("parametric_normal", lambda a: V.parametric(port, a, "normal")),
                  ("parametric_student_t", lambda a: V.parametric(port, a, "t")),
                  ("ewma_0.94", lambda a: V.ewma_var_es(port, a)),
-                 ("monte_carlo_t5", lambda a: V.monte_carlo(port, a))]:
+                 ("monte_carlo_t5", lambda a: V.monte_carlo(port, a)),
+                 ("age_weighted_hs_0.99", lambda a: V.age_weighted_var_es(port, a, 0.99)),
+                 ("vol_weighted_hs_0.94", lambda a: V.volatility_weighted_var_es(port, a, 0.94))]:
     v99, e99 = fn(0.99); v975, e975 = fn(0.975)
     methods[name] = {"var99_pct": v99*100, "es99_pct": e99*100,
                      "var975_pct": v975*100, "es975_frtb_pct": e975*100,
@@ -34,19 +36,38 @@ for name, fn in [("historical", lambda a: V.historical(port, a)),
 fv, fe, ginfo = V.garch_fhs(port, 0.99); fv2, fe2, _ = V.garch_fhs(port, 0.975)
 methods["garch_fhs"] = {"var99_pct": fv*100, "es99_pct": fe*100, "var975_pct": fv2*100,
                         "es975_frtb_pct": fe2*100, "var99_inr": fv*book, "es975_inr": fe2*book}
-backtests = [V.rolling_backtest(port, 250, 0.99, m) for m in ("historical", "parametric", "ewma")]
-es_backtests = [V.rolling_es_backtest(port, 250, 0.975, m) for m in ("historical", "parametric", "ewma")]
+_bt_methods = ("historical", "parametric", "ewma", "age_weighted", "vol_weighted")
+backtests = [V.rolling_backtest(port, 250, 0.99, m) for m in _bt_methods]
+es_backtests = [V.rolling_es_backtest(port, 250, 0.975, m) for m in _bt_methods]
+# Age-weight decay sensitivity, reported so lam=0.99 is not a cherry-pick:
+# faster decay (0.98) throws away too much tail history and fails again.
+age_lambda_sensitivity = []
+for lam in (0.98, 0.99, 0.995):
+    bt = V.rolling_backtest(port, 250, 0.99, "age_weighted") if lam == 0.99 else None
+    if bt is None:
+        exc = np.array([1 if -port[t] > V.age_weighted_var_es(port[t-250:t], 0.99, lam)[0]
+                        else 0 for t in range(250, len(port))])
+        _, kp = V.kupiec(int(exc.sum()), len(exc), 0.99)
+        bt = {"exceptions": int(exc.sum()), "kupiec_p": kp,
+              "last250_exceptions": int(exc[-250:].sum())}
+    age_lambda_sensitivity.append(
+        {"lam": lam, "ess_full_sample": V.effective_sample_size(V.age_weights(len(port), lam)),
+         "ess_window250": V.effective_sample_size(V.age_weights(250, lam)),
+         "exceptions": bt["exceptions"], "kupiec_p": bt["kupiec_p"],
+         "last250_exceptions": bt["last250_exceptions"]})
 cvar, ces, comp = V.component_es(Rr, w, 0.975)
 R["var_es"] = {"data": "REAL NSE index closes (NIFTY 70% + BANKNIFTY 30%), Yahoo EOD via nifty-research-desk, " + str(closes.index.min().date()) + " to " + str(closes.index.max().date()),
                "n_days": len(port), "ann_vol_pct": float(port.std(ddof=1)*np.sqrt(252)*100),
                "book_inr": book, "methods": methods, "garch": ginfo,
                "backtests_99_rolling250": backtests,
                "es_backtests_975_rolling250": es_backtests,
+               "age_lambda_sensitivity": age_lambda_sensitivity,
                "component_es975_pct": (comp*100).tolist(),
                "component_es_sum_check_pct": float(comp.sum()*100), "es975_pct": ces*100}
 pd.DataFrame(methods).T.to_csv(OUT / "var_es_methods.csv")
 pd.DataFrame(backtests).to_csv(OUT / "var_es_backtests.csv", index=False)
 pd.DataFrame(es_backtests).to_csv(OUT / "es_backtests.csv", index=False)
+pd.DataFrame(age_lambda_sensitivity).to_csv(OUT / "age_weighted_hs_sensitivity.csv", index=False)
 fig, ax = plt.subplots(figsize=(8, 4))
 ax.hist(-port*100, bins=80, color="#33526e"); ax.axvline(methods["historical"]["var99_pct"], color="crimson", label="HS VaR99")
 ax.axvline(methods["garch_fhs"]["es975_frtb_pct"], color="darkorange", label="GARCH-FHS ES97.5 (FRTB)")

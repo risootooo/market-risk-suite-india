@@ -222,3 +222,32 @@ def test_gsec_curve_csv_matches_code_and_has_provenance():
         assert float(row["tenor_years"]) == tenor
         assert abs(float(row["yield_pct"]) / 100 - y) < 1e-12
         assert row["instrument"] and row["observation_date"] and row["source"]
+
+def test_age_weighted_hs_identities():
+    w = V.age_weights(250, 0.99)
+    assert abs(w.sum() - 1) < 1e-12 and w[-1] > w[0]      # recent days weigh more
+    assert abs(V.effective_sample_size(np.full(100, 0.01)) - 100) < 1e-9
+    assert V.effective_sample_size(w) < 250                # weighting costs sample
+    # lam -> 1 recovers plain historical simulation
+    var_aw, es_aw = V.age_weighted_var_es(R, 0.99, lam=0.999999)
+    var_hs, es_hs = V.historical(R, 0.99)
+    assert abs(var_aw - var_hs) < 0.002 and es_aw >= var_aw
+    # Same losses, different order: big losses recently -> higher VaR
+    calm = np.full(500, -0.001); crash = np.full(20, -0.05)
+    recent = np.concatenate([calm, crash]); old = np.concatenate([crash, calm])
+    assert V.age_weighted_var_es(recent, 0.99)[0] > V.age_weighted_var_es(old, 0.99)[0]
+    assert V.historical(recent, 0.99)[0] == V.historical(old, 0.99)[0]  # HS is blind to order
+
+def test_volatility_weighted_hs_reacts_to_current_regime():
+    # Same standardised shocks: calm first half, stressed second half.
+    shocks = rng.normal(0, 1, 1000)
+    stressed_now = np.concatenate([0.005 * shocks[:500], 0.02 * shocks[500:]])
+    calm_now = stressed_now[::-1].copy()
+    var_vw, es_vw = V.volatility_weighted_var_es(stressed_now, 0.99)
+    var_hs, _ = V.historical(stressed_now, 0.99)
+    assert es_vw >= var_vw > var_hs       # today's vol regime lifts the whole history
+    assert V.volatility_weighted_var_es(calm_now, 0.99)[0] < var_vw
+    # Both weighted methods run through the out-of-sample backtest harness
+    for m in ("age_weighted", "vol_weighted"):
+        out = V.rolling_backtest(R, 250, 0.99, m)
+        assert out["T"] == len(R) - 250 and 0 <= out["exceptions"] <= out["T"]
