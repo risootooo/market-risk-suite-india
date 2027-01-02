@@ -211,6 +211,33 @@ def test_hedge_drift_prediction_and_expiry_acceleration():
     except ValueError:
         pass
 
+def test_forward_rate_discount_identity():
+    params, _, _ = F.fit_nss()
+    # Exact identity: DF(t2) = DF(t1) / (1 + f/2)^(2*(t2-t1)) for every segment
+    for a, b in F.FORWARD_SEGMENTS:
+        f = F.forward_rate(params, a, b)
+        rebuilt = F.discount_factor(a, params) / (1 + f / 2) ** (2 * (b - a))
+        assert abs(rebuilt - F.discount_factor(b, params)) < 1e-12
+    # Forward from today is just the spot yield; DF(0)=1, DF strictly falls
+    assert abs(F.forward_rate(params, 0, 10)
+               - float(F.nss(np.array([10.0]), *params)[0])) < 1e-12
+    dfs = [F.discount_factor(t, params) for t in (0, 0.25, 1, 5, 10, 30)]
+    assert dfs[0] == 1.0 and all(dfs[i] > dfs[i + 1] > 0 for i in range(len(dfs) - 1))
+    try:
+        F.forward_rate(params, 10, 5); assert False
+    except ValueError:
+        pass
+
+def test_implied_forwards_above_spot_on_upward_curve():
+    # Observed Dec-2026 curve slopes up, so implied forwards sit above the
+    # spot yield at the segment end (the curve prices higher future rates)
+    params, _, _ = F.fit_nss()
+    out = F.implied_forwards(params)
+    for row in out["segments"][1:]:
+        assert row["forward_pct"] > row["spot_end_pct"] > 0
+    assert out["fwd_5y5y_pct"] > float(F.nss(np.array([5.0]), *params)[0]) * 100
+    assert out["fwd_10y10y_pct"] > out["fwd_5y5y_pct"]
+
 def test_gsec_curve_csv_matches_code_and_has_provenance():
     # Data/code drift guard: the yields the engine fits must be exactly the
     # observed prints documented (instrument, date, source) in the CSV.

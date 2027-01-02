@@ -34,6 +34,42 @@ def fit_nss(tenors=TENORS, yields=YIELDS):
     rmse_bp = float(np.sqrt(np.mean((fitted - yields) ** 2)) * 10_000)
     return best.x, fitted, rmse_bp
 
+def discount_factor(t, params):
+    """DF(t) under the suite's convention: the NSS yield at tenor t is a
+    semiannual-compounded spot yield, DF = (1 + y(t)/2)^(-2t) -- exactly
+    how price_on_curve discounts each cash flow. DF(0) = 1."""
+    if t < 0:
+        raise ValueError("tenor must be >= 0")
+    if t == 0:
+        return 1.0
+    y = float(nss(np.array([float(t)]), *params)[0])
+    return float((1 + y / 2) ** (-2 * t))
+
+def forward_rate(params, t1, t2):
+    """Implied forward rate between t1 and t2 (semiannual compounding),
+    solved from DF(t2) = DF(t1) / (1 + f/2)^(2*(t2-t1)). This is the rate
+    the fitted curve *implies* for that future window -- not a traded
+    forward quote, and it inherits the NSS smoothing (7.3bp RMSE)."""
+    if not 0 <= t1 < t2:
+        raise ValueError("need 0 <= t1 < t2")
+    return float(2 * ((discount_factor(t1, params) / discount_factor(t2, params))
+                      ** (1 / (2 * (t2 - t1))) - 1))
+
+FORWARD_SEGMENTS = ((0, 1), (1, 2), (2, 3), (3, 5), (5, 10), (10, 15), (15, 30))
+
+def implied_forwards(params, segments=FORWARD_SEGMENTS):
+    """Forward curve in desk segments plus the two quoted benchmarks:
+    5y5y (5y rate starting in 5y) and 10y10y."""
+    rows = [{"start_years": float(a), "end_years": float(b),
+             "forward_pct": forward_rate(params, a, b) * 100,
+             "spot_end_pct": float(nss(np.array([float(b)]), *params)[0]) * 100,
+             "df_end": discount_factor(b, params)} for a, b in segments]
+    return {"segments": rows,
+            "fwd_5y5y_pct": forward_rate(params, 5, 10) * 100,
+            "fwd_10y10y_pct": forward_rate(params, 10, 20) * 100,
+            "note": "Implied by the fitted NSS curve under the semiannual spot "
+                    "convention; not traded forward quotes"}
+
 def cashflows(maturity, coupon, face=100.0, freq=2):
     n = int(round(maturity * freq))
     times = np.arange(1, n + 1) / freq

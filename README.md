@@ -9,7 +9,7 @@ actually backtests against. Every headline number is reproducible from this
 repo, and every model that fails is reported failing.
 
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-33%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-35%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Data](https://img.shields.io/badge/data-real%20NSE%20%2B%20observed%20G--Sec-teal)
 
@@ -26,7 +26,7 @@ a **dashboard**, and a **CLI that writes a risk report for any portfolio CSV**:
 python -m src.cli --csv prices.csv --weights 0.7,0.3 --book 1000000 --out report.html
 python run_all.py                 # full suite
 python replicas/run_replicas.py   # the three replicas
-python -m pytest tests -q         # 33 tests
+python -m pytest tests -q         # 35 tests
 ```
 
 ```mermaid
@@ -91,6 +91,12 @@ Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
   approximations so the approximation error is measured, not assumed.
 - DV01 hedge sizing (₹1 crore 10Y → ₹1.70 crore face 5Y), with the residual
   key-rate profile stated.
+- **Implied forwards (fitted curve, semiannual spot convention):** segment
+  forwards rise 6.75% (0-1y) → **7.71% (5y5y)** → 7.76% (15-30y), every
+  segment above the spot yield at its end — the upward observed curve
+  prices higher future rates, it does not forecast them. 10y10y **7.76%**
+  vs 10Y spot fitted 7.40%. Exact DF identity enforced by test
+  (`results/implied_forwards.csv`); implied by the NSS fit, not traded quotes.
 - **Carry + roll-down + breakeven (1y, static observed curve):** 10Y carry
   **7.27%** + roll-down **0.27%** = **7.54%** total if the curve is unchanged
   (coupons at face value, no reinvestment); a parallel rise of **+121 bp**
@@ -137,12 +143,12 @@ Charts and full tables land in `results/` (`results.json`, CSVs, PNGs).
 ```bash
 pip install numpy pandas scipy matplotlib pytest
 python run_all.py            # writes results/ (json, csv, charts)
-python -m pytest tests -q    # 33 tests
+python -m pytest tests -q    # 35 tests
 ```
 
 Tests enforce: ES ≥ VaR for every method, FRTB ES97.5 ≈ VaR99 under normality,
 Kupiec rejecting a bad model, Christoffersen detecting clustered exceptions,
-component ES summing to portfolio ES, age-weighted HS recovering plain HS as λ→1 and reacting to loss recency (plain HS cannot), vol-weighted HS lifting VaR in a stressed current regime, carry+roll-down decomposition and breakeven repricing to zero, Acerbi–Székely Z1/Z2 = 0 on a perfect ES forecast and +1 when ES is halved, NSS fit tightness, duration+convexity
+component ES summing to portfolio ES, age-weighted HS recovering plain HS as λ→1 and reacting to loss recency (plain HS cannot), vol-weighted HS lifting VaR in a stressed current regime, carry+roll-down decomposition and breakeven repricing to zero, forward-rate DF identity and forwards above spot on the upward curve, Acerbi–Székely Z1/Z2 = 0 on a perfect ES forecast and +1 when ES is halved, NSS fit tightness, duration+convexity
 beating duration-only at +200 bp, key-rate DV01 summing to parallel DV01,
 put–call parity, IV round-trips and no-arb bounds, Greeks vs finite
 differences, charm/color vs finite differences (call and put, q≠0),

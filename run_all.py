@@ -98,6 +98,7 @@ for sname, shock in F.SHOCKS.items():
 face = 10_000_000
 dv01_10 = fi["bonds"]["10Y_7.21_2036"]["dv01_per100"] * face / 100
 dv01_5_per100 = fi["bonds"]["5Y_6.53_2031"]["dv01_per100"]
+fi["implied_forwards"] = F.implied_forwards(params)
 fi["carry_rolldown_1y_static_curve"] = {
     name: F.carry_rolldown(mat, cpn, params) for name, (mat, cpn) in bonds.items()}
 fi["hedge"] = {"position": "long Rs 1 crore face 10Y", "dv01_inr_per_bp": dv01_10,
@@ -105,9 +106,14 @@ fi["hedge"] = {"position": "long Rs 1 crore face 10Y", "dv01_inr_per_bp": dv01_1
                "note": "DV01-neutral only; key-rate profile shows residual curve (twist) risk"}
 R["fixed_income"] = fi
 pd.DataFrame(fi["bonds"]).T.drop(columns=["key_rate_dv01"]).to_csv(OUT / "fixed_income_bonds.csv")
+pd.DataFrame(fi["implied_forwards"]["segments"]).to_csv(OUT / "implied_forwards.csv", index=False)
 fig, ax = plt.subplots(figsize=(8, 4))
 tt = np.linspace(0.25, 30, 200)
-ax.plot(tt, F.nss(tt, *params)*100, label="NSS fit"); ax.scatter(F.TENORS, F.YIELDS*100, color="crimson", label="Observed yields 21-29 Dec 2026")
+ax.plot(tt, F.nss(tt, *params)*100, label="NSS fit (spot)"); ax.scatter(F.TENORS, F.YIELDS*100, color="crimson", label="Observed yields 21-29 Dec 2026")
+_seg = fi["implied_forwards"]["segments"]
+ax.step([r["start_years"] for r in _seg] + [_seg[-1]["end_years"]],
+        [r["forward_pct"] for r in _seg] + [_seg[-1]["forward_pct"]],
+        where="post", color="darkorange", label="Implied forward (segment)")
 ax.set_xlabel("Tenor (years)"); ax.set_ylabel("Yield %"); ax.set_title(f"India G-Sec curve (observed Dec 2026), NSS fit RMSE {rmse:.2f} bp"); ax.legend()
 fig.tight_layout(); fig.savefig(OUT / "chart_yield_curve.png", dpi=150); plt.close(fig)
 
@@ -181,6 +187,9 @@ erows = "".join(f"<tr><td>{b['method']}</td><td>{b['exceptions']}/{b['T']}</td>"
 crows = "".join(f"<tr><td>{k}</td><td>{v['carry_pct']:.2f}%</td><td>{v['rolldown_pct']:.2f}%</td>"
                 f"<td>{v['total_return_pct']:.2f}%</td><td>+{v['breakeven_parallel_rise_bp']:.0f} bp</td></tr>"
                 for k, v in fi["carry_rolldown_1y_static_curve"].items())
+frows = "".join(f"<tr><td>{v['start_years']:.0f}y-{v['end_years']:.0f}y</td><td>{v['forward_pct']:.2f}%</td>"
+                f"<td>{v['spot_end_pct']:.2f}%</td><td>{v['df_end']:.4f}</td></tr>"
+                for v in fi["implied_forwards"]["segments"])
 orows = "".join(f"<tr><td>ATM {k}</td><td>{v['delta_now']:.4f}</td>"
                 f"<td>{v['charm_per_day']:+.5f}</td><td>{v['delta_exact_later']:.4f}</td>"
                 f"<td>{v['gamma_growth_pct_exact']:+.2f}%</td></tr>"
@@ -202,6 +211,9 @@ Full numbers: results.json. Educational, not investment advice.</p>
 <table><tr><th>Method</th><th>Exceptions</th><th>Z1 (severity)</th><th>Z2 (unconditional)</th></tr>{erows}</table>
 <h2>G-Sec carry + roll-down (1y, static observed curve; breakeven = parallel rise that wipes it out)</h2>
 <table><tr><th>Bond</th><th>Carry</th><th>Roll-down</th><th>Total</th><th>Breakeven</th></tr>{crows}</table>
+<h2>G-Sec implied forwards (fitted NSS curve, semiannual spot convention; not traded quotes)</h2>
+<table><tr><th>Segment</th><th>Forward</th><th>Spot at end</th><th>DF at end</th></tr>{frows}</table>
+<p>5y5y {fi['implied_forwards']['fwd_5y5y_pct']:.2f}% · 10y10y {fi['implied_forwards']['fwd_10y10y_pct']:.2f}% — forwards above spot: the upward curve prices higher future rates.</p>
 <h2>Options hedge drift overnight (charm/color, ATM scenario, spot/vol unchanged)</h2>
 <table><tr><th>Option</th><th>Delta now</th><th>Charm/day</th><th>Delta tomorrow (exact)</th><th>Gamma growth</th></tr>{orows}</table>
 <h2>Stress</h2><p>Covid crash window: {R['stress_evt']['covid_crash']}</p>
